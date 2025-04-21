@@ -1,6 +1,6 @@
-import * as THREE from 'three';
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
+import * as THREE from "three";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader";
 
 export class Viewer {
   private scene: THREE.Scene;
@@ -39,17 +39,21 @@ export class Viewer {
     this.scene.add(directionalLight);
 
     // Handle Resize
-    window.addEventListener('resize', this.onWindowResize);
+    window.addEventListener("resize", this.onWindowResize);
 
     // Start Rendering Loop
     this.animate();
   }
 
   private onWindowResize = () => {
-    const aspectRatio = this.container.clientWidth / this.container.clientHeight;
+    const aspectRatio =
+      this.container.clientWidth / this.container.clientHeight;
     this.camera.aspect = aspectRatio;
     this.camera.updateProjectionMatrix();
-    this.renderer.setSize(this.container.clientWidth, this.container.clientHeight);
+    this.renderer.setSize(
+      this.container.clientWidth,
+      this.container.clientHeight,
+    );
   };
 
   private animate = () => {
@@ -69,8 +73,32 @@ export class Viewer {
         console.log(`Loading: ${(progress.loaded / progress.total) * 100}%`);
       },
       (error) => {
-        console.error('Error loading GLTF model:', error);
-      }
+        console.error("Error loading GLTF model:", error);
+      },
     );
+  }
+
+  public frameCameraToModel(model: THREE.Object3D) {
+    // Compute the bounding box of the model
+    const box = new THREE.Box3().setFromObject(model);
+    const center = box.getCenter(new THREE.Vector3());
+    const size = box.getSize(new THREE.Vector3());
+
+    // Fit the camera to the bounding box size
+    const maxDim = Math.max(size.x, size.y, size.z);
+    const fov = this.camera.fov * (Math.PI / 180);
+    const cameraDistance = maxDim / (2 * Math.tan(fov / 2));
+
+    // Set camera position to frame the model
+    this.camera.position.set(
+      center.x,
+      center.y + size.y * 0.5, // Slightly above the model
+      center.z + cameraDistance,
+    );
+    this.camera.lookAt(center);
+
+    // Update OrbitControls target to center of the model
+    this.controls.target.copy(center);
+    this.controls.update();
   }
 }
