@@ -1,0 +1,76 @@
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
+
+export class Viewer {
+  private scene: THREE.Scene;
+  private camera: THREE.PerspectiveCamera;
+  private renderer: THREE.WebGLRenderer;
+  private controls: OrbitControls;
+  private container: HTMLElement;
+
+  constructor(container: HTMLElement) {
+    this.container = container;
+
+    // Initialize Scene
+    this.scene = new THREE.Scene();
+
+    // Initialize Camera
+    const aspectRatio = container.clientWidth / container.clientHeight;
+    this.camera = new THREE.PerspectiveCamera(75, aspectRatio, 0.1, 1000);
+    this.camera.position.set(0, 2, 5);
+
+    // Initialize Renderer
+    this.renderer = new THREE.WebGLRenderer({ antialias: true });
+    this.renderer.setSize(container.clientWidth, container.clientHeight);
+    this.renderer.setPixelRatio(window.devicePixelRatio);
+    container.appendChild(this.renderer.domElement);
+
+    // Add OrbitControls
+    this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+    this.controls.enableDamping = true;
+
+    // Add Lighting
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+    this.scene.add(ambientLight);
+
+    const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
+    directionalLight.position.set(5, 10, 7.5);
+    this.scene.add(directionalLight);
+
+    // Handle Resize
+    window.addEventListener('resize', this.onWindowResize);
+
+    // Start Rendering Loop
+    this.animate();
+  }
+
+  private onWindowResize = () => {
+    const aspectRatio = this.container.clientWidth / this.container.clientHeight;
+    this.camera.aspect = aspectRatio;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(this.container.clientWidth, this.container.clientHeight);
+  };
+
+  private animate = () => {
+    requestAnimationFrame(this.animate);
+    this.controls.update();
+    this.renderer.render(this.scene, this.camera);
+  };
+
+  public loadGLTF(url: string) {
+    const loader = new GLTFLoader();
+    loader.load(
+      url,
+      (gltf) => {
+        this.scene.add(gltf.scene);
+      },
+      (progress) => {
+        console.log(`Loading: ${(progress.loaded / progress.total) * 100}%`);
+      },
+      (error) => {
+        console.error('Error loading GLTF model:', error);
+      }
+    );
+  }
+}
