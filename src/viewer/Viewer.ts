@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader";
+import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment";
 
 export class Viewer {
   private scene: THREE.Scene;
@@ -8,9 +10,12 @@ export class Viewer {
   private renderer: THREE.WebGLRenderer;
   private controls: OrbitControls;
   private container: HTMLElement;
+  private dracoLoader: DRACOLoader;
 
   constructor(container: HTMLElement) {
     this.container = container;
+    this.dracoLoader = new DRACOLoader();
+    this.dracoLoader.setDecoderPath("examples/jsm/libs/draco/gltf/");
 
     // Initialize Scene
     this.scene = new THREE.Scene();
@@ -27,6 +32,13 @@ export class Viewer {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.outputEncoding = THREE.sRGBEncoding;
     container.appendChild(this.renderer.domElement);
+
+    const pmremGenerator = new THREE.PMREMGenerator(this.renderer);
+
+    this.scene.background = new THREE.Color(0xdeebed);
+    this.scene.environment = pmremGenerator.fromScene(
+      new RoomEnvironment(),
+    ).texture;
 
     // Add OrbitControls
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
