@@ -1,5 +1,5 @@
 {
-  "name": "glimmer",
+  "name": "@mauc/glimmer",
   "version": "1.0.0",
   "description": "A 3D viewer library.",
   "main": "dist/index.js",
