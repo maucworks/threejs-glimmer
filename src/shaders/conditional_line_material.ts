@@ -1,25 +1,25 @@
-import * as THREE from 'three';
+import * as THREE from "three";
 
 /**
  * Shader definition and uniforms for the conditional line material.
  */
 const uniforms = {
-    linewidth: { value: 1 },
-    resolution: { value: new THREE.Vector2(1, 1) },
-    dashScale: { value: 1 },
-    dashSize: { value: 1 },
-    gapSize: { value: 1 },
-    opacity: { value: 1 }
+  linewidth: { value: 1 },
+  resolution: { value: new THREE.Vector2(1, 1) },
+  dashScale: { value: 1 },
+  dashSize: { value: 1 },
+  gapSize: { value: 1 },
+  opacity: { value: 1 },
 };
 
 const shader = {
-    uniforms: THREE.UniformsUtils.merge([
-        THREE.UniformsLib.common,
-        THREE.UniformsLib.fog,
-        uniforms
-    ]),
+  uniforms: THREE.UniformsUtils.merge([
+    THREE.UniformsLib.common,
+    THREE.UniformsLib.fog,
+    uniforms,
+  ]),
 
-    vertexShader: /* glsl */`
+  vertexShader: /* glsl */ `
         #include <common>
         #include <color_pars_vertex>
         #include <fog_pars_vertex>
@@ -117,7 +117,7 @@ const shader = {
         }
     `,
 
-    fragmentShader: /* glsl */`
+  fragmentShader: /* glsl */ `
         uniform vec3 diffuse;
         uniform float opacity;
 
@@ -159,91 +159,91 @@ const shader = {
             gl_FragColor = vec4(diffuseColor.rgb, diffuseColor.a);
 
             #include <tonemapping_fragment>
-            #include <encodings_fragment>
             #include <fog_fragment>
             #include <premultiplied_alpha_fragment>
         }
-    `
+    `,
 };
 
 /**
  * ConditionalLineMaterial - A custom shader material for conditional lines.
  */
 export class ConditionalLineMaterial extends THREE.ShaderMaterial {
-    dashed: boolean;
+  dashed: boolean;
 
-    constructor(parameters: THREE.ShaderMaterialParameters & {
-        color?: THREE.Color | string | number;
-        linewidth?: number;
-        dashScale?: number;
-        dashSize?: number;
-        gapSize?: number;
-        resolution?: THREE.Vector2;
-    }) {
-        super({
-            type: 'ConditionalLineMaterial',
-            uniforms: THREE.UniformsUtils.clone(shader.uniforms),
-            vertexShader: shader.vertexShader,
-            fragmentShader: shader.fragmentShader,
-            clipping: true // required for clipping support
-        });
+  constructor(
+    parameters: THREE.ShaderMaterialParameters & {
+      color?: THREE.Color | string | number;
+      linewidth?: number;
+      dashScale?: number;
+      dashSize?: number;
+      gapSize?: number;
+      resolution?: THREE.Vector2;
+    },
+  ) {
+    super({
+      uniforms: THREE.UniformsUtils.clone(shader.uniforms),
+      vertexShader: shader.vertexShader,
+      fragmentShader: shader.fragmentShader,
+      clipping: true, // required for clipping support
+    });
 
-        this.dashed = false;
+    this.dashed = false;
 
-        Object.defineProperties(this, {
-            color: {
-                enumerable: true,
-                get: () => this.uniforms.diffuse.value,
-                set: (value: THREE.Color | string | number) => {
-                    this.uniforms.diffuse.value = new THREE.Color(value);
-                }
-            },
-            linewidth: {
-                enumerable: true,
-                get: () => this.uniforms.linewidth.value,
-                set: (value: number) => {
-                    this.uniforms.linewidth.value = value;
-                }
-            },
-            dashScale: {
-                enumerable: true,
-                get: () => this.uniforms.dashScale.value,
-                set: (value: number) => {
-                    this.uniforms.dashScale.value = value;
-                }
-            },
-            dashSize: {
-                enumerable: true,
-                get: () => this.uniforms.dashSize.value,
-                set: (value: number) => {
-                    this.uniforms.dashSize.value = value;
-                }
-            },
-            gapSize: {
-                enumerable: true,
-                get: () => this.uniforms.gapSize.value,
-                set: (value: number) => {
-                    this.uniforms.gapSize.value = value;
-                }
-            },
-            opacity: {
-                enumerable: true,
-                get: () => this.uniforms.opacity.value,
-                set: (value: number) => {
-                    this.uniforms.opacity.value = value;
-                }
-            },
-            resolution: {
-                enumerable: true,
-                get: () => this.uniforms.resolution.value,
-                set: (value: THREE.Vector2) => {
-                    this.uniforms.resolution.value.copy(value);
-                }
-            }
-        });
+    Object.defineProperties(this, {
+      color: {
+        enumerable: true,
+        get: () => this.uniforms.diffuse.value,
+        set: (value: THREE.Color | string | number) => {
+          this.uniforms.diffuse.value = new THREE.Color(value);
+        },
+      },
+      linewidth: {
+        enumerable: true,
+        get: () => this.uniforms.linewidth.value,
+        set: (value: number) => {
+          this.uniforms.linewidth.value = value;
+        },
+      },
+      dashScale: {
+        enumerable: true,
+        get: () => this.uniforms.dashScale.value,
+        set: (value: number) => {
+          this.uniforms.dashScale.value = value;
+        },
+      },
+      dashSize: {
+        enumerable: true,
+        get: () => this.uniforms.dashSize.value,
+        set: (value: number) => {
+          this.uniforms.dashSize.value = value;
+        },
+      },
+      gapSize: {
+        enumerable: true,
+        get: () => this.uniforms.gapSize.value,
+        set: (value: number) => {
+          this.uniforms.gapSize.value = value;
+        },
+      },
+      opacity: {
+        enumerable: true,
+        get: () => this.uniforms.opacity.value,
+        set: (value: number) => {
+          this.uniforms.opacity.value = value;
+        },
+      },
+      resolution: {
+        enumerable: true,
+        get: () => this.uniforms.resolution.value,
+        set: (value: THREE.Vector2) => {
+          this.uniforms.resolution.value.copy(value);
+        },
+      },
+    });
 
-        this.setValues(parameters);
-    }
+    this.setValues(parameters);
+  }
 
-    readonly isConditionalLineMaterial = true;
+  readonly isConditionalLineMaterial = true;
 }

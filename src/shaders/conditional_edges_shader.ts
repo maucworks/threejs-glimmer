@@ -1,27 +1,26 @@
-import * as THREE from 'three';
+import * as THREE from "three";
 
 /**
  * ConditionalEdgesShader - A custom shader definition for conditional edges.
  */
 export const ConditionalEdgesShader: {
-    uniforms: {
-        diffuse: { value: THREE.Color },
-        opacity: { value: number }
-    },
-    vertexShader: string,
-    fragmentShader: string
+  uniforms: {
+    diffuse: { value: THREE.Color };
+    opacity: { value: number };
+  };
+  vertexShader: string;
+  fragmentShader: string;
 } = {
-
-    uniforms: {
-        diffuse: {
-            value: new THREE.Color()
-        },
-        opacity: {
-            value: 1.0
-        }
+  uniforms: {
+    diffuse: {
+      value: new THREE.Color(),
     },
+    opacity: {
+      value: 1.0,
+    },
+  },
 
-    vertexShader: /* glsl */`
+  vertexShader: /* glsl */ `
         attribute vec3 control0;
         attribute vec3 control1;
         attribute vec3 direction;
@@ -71,7 +70,7 @@ export const ConditionalEdgesShader: {
         }
     `,
 
-    fragmentShader: /* glsl */`
+  fragmentShader: /* glsl */ `
         uniform vec3 diffuse;
         uniform float opacity;
 
@@ -94,11 +93,9 @@ export const ConditionalEdgesShader: {
             gl_FragColor = vec4( outgoingLight, diffuseColor.a );
 
             #include <tonemapping_fragment>
-            #include <encodings_fragment>
             #include <fog_fragment>
             #include <premultiplied_alpha_fragment>
 
         }
     `,
-
 };

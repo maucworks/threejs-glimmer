@@ -1,0 +1,56 @@
+image: node:22
+
+stages:
+  - install
+  - lint
+  - test
+  - build
+  - publish
+
+cache:
+  key: ${CI_COMMIT_REF_SLUG}
+  paths:
+    - node_modules/
+
+variables:
+  # Prevent global installs
+  NPM_CONFIG_PREFIX: ""
+  # Optional: set to "ci" for pnpm or yarn
+  CI: "true"
+
+install:
+  stage: install
+  script:
+    - npm ci
+
+lint:
+  stage: lint
+  script:
+    - npm run lint || echo "No lint script defined, skipping."
+
+test:
+  stage: test
+  script:
+    - npm run test || echo "No test script defined, skipping."
+
+build:
+  stage: build
+  script:
+    - npm run build
+  artifacts:
+    paths:
+      - dist/
+    expire_in: 1 week
+
+publish:
+  stage: publish
+  script:
+    - echo "//gitlab.com/api/v4/projects/${CI_PROJECT_ID}/packages/npm/:_authToken=${GITLAB_TOKEN}" > .npmrc
+    - npm publish --registry "https://gitlab.com/api/v4/projects/${CI_PROJECT_ID}/packages/npm/"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+  dependencies:
+    - build
+  only:
+    - main
+  environment: production

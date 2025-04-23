@@ -1,0 +1,9 @@
+main.ts
+src/
+*.scss
+*.glb
+*.blend
+public/
+res/
+vite.config.js
+tsconfig.json

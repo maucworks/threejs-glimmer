@@ -1,12 +1,16 @@
 import "./style/main.scss";
-import { ConditionalEdgesApp } from "./viewer/conditional_edges_app";
+import { Viewer } from "./viewer/viewer";
 
-const container = document.getElementById("app") as HTMLElement;
+async function main() {
+  const container = document.getElementById("app")!;
+  const viewer = new Viewer(container, {
+    // backgroundColor: 0x0d0d0d,
+    // enableShadows: true,
+  });
+  const res = await viewer.add_gltf("/test.glb", true);
+  console.log("res:", res);
+  viewer.frame_object(res.model);
+  viewer.start_camera_orbit_animation(25, true);
+}
 
-// Initialize Viewer
-const viewer = new ConditionalEdgesApp(container);
-
-// Load a GLTF Model with a callback to frame the camera
-//viewer.loadGLTF("/test.glb", (model) => {
-  //viewer.frameCameraToModel(model);
-//});
+main().catch(console.error);

@@ -1,19 +1,18 @@
-import * as THREE from 'three';
+import * as THREE from "three";
 
 /**
  * ColoredShadowMaterial - A custom shader material with shadow blending.
  */
 export class ColoredShadowMaterial extends THREE.ShaderMaterial {
-
-    constructor(options?: THREE.ShaderMaterialParameters) {
-        super({
-            uniforms: THREE.UniformsUtils.merge([
-                THREE.ShaderLib.phong.uniforms,
-                {
-                    shadowColor: { value: new THREE.Color(0xff0000) }
-                }
-            ]),
-            vertexShader: `
+  constructor(options?: THREE.ShaderMaterialParameters) {
+    super({
+      uniforms: THREE.UniformsUtils.merge([
+        THREE.ShaderLib.phong.uniforms,
+        {
+          shadowColor: { value: new THREE.Color(0xff0000) },
+        },
+      ]),
+      vertexShader: `
                 #define PHONG
                 varying vec3 vViewPosition;
                 #ifndef FLAT_SHADED
@@ -57,7 +56,7 @@ export class ColoredShadowMaterial extends THREE.ShaderMaterial {
                     #include <fog_vertex>
                 }
             `,
-            fragmentShader: `
+      fragmentShader: `
                 #define PHONG
                 uniform vec3 diffuse;
                 uniform vec3 emissive;
@@ -112,7 +111,6 @@ export class ColoredShadowMaterial extends THREE.ShaderMaterial {
                     #include <envmap_fragment>
                     gl_FragColor = vec4(outgoingLight, diffuseColor.a);
                     #include <tonemapping_fragment>
-                    #include <encodings_fragment>
                     #include <fog_fragment>
                     #include <premultiplied_alpha_fragment>
                     #include <dithering_fragment>
@@ -122,29 +120,37 @@ export class ColoredShadowMaterial extends THREE.ShaderMaterial {
                         min(gl_FragColor.r, 1.0)
                     );
                 }
-            `
-        });
+            `,
+    });
 
-        Object.defineProperties(this, {
-            color: {
-                get: () => this.uniforms.diffuse.value,
-                set: (v: THREE.Color) => { this.uniforms.diffuse.value = v; }
-            },
-            shadowColor: {
-                get: () => this.uniforms.shadowColor.value,
-                set: (v: THREE.Color) => { this.uniforms.shadowColor.value = v; }
-            },
-            shininess: {
-                get: () => this.uniforms.shininess.value,
-                set: (v: number) => { this.uniforms.shininess.value = v; }
-            },
-            opacity: {
-                get: () => this.uniforms.opacity.value,
-                set: (v: number) => { this.uniforms.opacity.value = v; }
-            }
-        });
+    Object.defineProperties(this, {
+      color: {
+        get: () => this.uniforms.diffuse.value,
+        set: (v: THREE.Color) => {
+          this.uniforms.diffuse.value = v;
+        },
+      },
+      shadowColor: {
+        get: () => this.uniforms.shadowColor.value,
+        set: (v: THREE.Color) => {
+          this.uniforms.shadowColor.value = v;
+        },
+      },
+      shininess: {
+        get: () => this.uniforms.shininess.value,
+        set: (v: number) => {
+          this.uniforms.shininess.value = v;
+        },
+      },
+      opacity: {
+        get: () => this.uniforms.opacity.value,
+        set: (v: number) => {
+          this.uniforms.opacity.value = v;
+        },
+      },
+    });
 
-        this.setValues(options || {});
-        this.lights = true;
-    }
+    this.setValues(options || {});
+    this.lights = true;
+  }
 }
