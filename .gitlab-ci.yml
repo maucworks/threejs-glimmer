@@ -51,6 +51,4 @@ publish:
     - if: '$CI_COMMIT_BRANCH == "main"'
   dependencies:
     - build
-  only:
-    - main
   environment: production
