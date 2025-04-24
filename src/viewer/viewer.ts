@@ -58,7 +58,7 @@ export class Viewer {
   private _orbit_duration_seconds: number = 5; // Default: 5 seconds per revolution
   private _orbit_clockwise: boolean = true;
   // animation mixers for loaded models
-  private mixers: THREE.AnimationMixer[] = [];
+  public mixers: THREE.AnimationMixer[] = [];
   private clock = new THREE.Clock();
 
   /**
