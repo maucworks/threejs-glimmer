@@ -63,17 +63,26 @@ export class EdgeDecorator {
     mesh: THREE.Mesh,
     color: THREE.Color | string | number,
     linewidth = 1,
+    tresholdAngle = 2,
   ): THREE.Object3D {
     // Clone and prepare geometry, remove unwanted attributes, merge vertices for stability
     const geo = mesh.geometry.clone().toNonIndexed();
+    const group = new THREE.Group();
     ["normal", "uv", "uv2"].forEach((attr) => geo.deleteAttribute(attr));
-    const merged = BufferGeometryUtils.mergeVertices(geo, 10)!;
+    // const merged = BufferGeometryUtils.mergeVertices(geo, 10)!;
+    // const merged = BufferGeometryUtils.mergeVertices(geo, 1e-4);
+    const merged = BufferGeometryUtils.mergeVertices(geo, 1e-4);
+    // const merged = BufferGeometryUtils.mergeVertices(geo);
 
     // Thin line: uses custom conditional edge geometry and shader material
-    const condGeo = new ConditionalEdgesGeometry(merged);
+    const condGeo = new ConditionalEdgesGeometry(merged, tresholdAngle);
     const condMat = new THREE.ShaderMaterial(ConditionalEdgesShader);
     condMat.uniforms.diffuse.value.set(color as any);
     const thin = new THREE.LineSegments(condGeo, condMat);
+    thin.position.copy(mesh.position);
+    thin.scale.copy(mesh.scale);
+    thin.rotation.copy(mesh.rotation);
+    group.add(thin);
 
     // Thick line: uses custom geometry and material for fat line support
     // Type assertions are necessary due to custom class signatures
@@ -81,26 +90,20 @@ export class EdgeDecorator {
       new ConditionalLineSegmentsGeometry().from_conditional_edges_geometry(
         condGeo as any, // <-- Accepts custom attributes, OK for Three.js usage
       ) as LineSegmentsGeometry;
-
     const thickMat = new ConditionalLineMaterial({
       color,
       linewidth,
     });
-
     // LineSegments2 expects a LineMaterial, so we cast our custom material accordingly.
     const thick = new LineSegments2(
       thickGeom,
       thickMat as unknown as LineMaterial,
     );
 
-    // Group both edge visuals for convenience
-    const group = new THREE.Group();
-    [thin, thick].forEach((l) => {
-      l.position.copy(mesh.position);
-      l.rotation.copy(mesh.rotation);
-      l.scale.copy(mesh.scale);
-      group.add(l);
-    });
+    thick.position.copy(mesh.position);
+    thick.scale.copy(mesh.scale);
+    thick.rotation.copy(mesh.rotation);
+    group.add(thick);
     return group;
   }
 }

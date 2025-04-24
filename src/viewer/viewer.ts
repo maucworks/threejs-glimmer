@@ -162,7 +162,7 @@ export class Viewer {
           const mesh = c as THREE.Mesh;
           const thresh = EdgeDecorator.thresholdEdges(
             mesh,
-            55,
+            85,
             0x000000,
             1,
           ) as LineSegments2;
@@ -171,6 +171,7 @@ export class Viewer {
           const cond = EdgeDecorator.conditionalEdges(
             mesh,
             0x000000,
+            1,
             1,
           ) as LineSegments2;
           this.add(cond, false);

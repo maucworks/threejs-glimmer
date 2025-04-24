@@ -10,7 +10,7 @@ async function main() {
   });
   const res = await viewer.add_gltf("/test.glb", true);
   console.log("res:", res);
-  viewer.frame_object(res.model, 1.0, 15);
+  viewer.frame_object(res.model, 1.0, 0);
   viewer.start_camera_orbit_animation(25, true);
   // await viewer.add_gltf("/site.glb", false);
 }
