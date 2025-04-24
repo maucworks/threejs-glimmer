@@ -49,12 +49,17 @@ export class Viewer {
   /** Model loader instance for loading glTF models. */
   public loader: ModelLoader;
 
+  public sun: THREE.DirectionalLight;
+  public ambient: THREE.AmbientLight;
   private container: HTMLElement;
   private pmremGenerator: THREE.PMREMGenerator;
   private _orbit_animation_id?: number;
   private _orbit_restart_timeout_id?: number;
   private _orbit_duration_seconds: number = 5; // Default: 5 seconds per revolution
   private _orbit_clockwise: boolean = true;
+  // animation mixers for loaded models
+  private mixers: THREE.AnimationMixer[] = [];
+  private clock = new THREE.Clock();
 
   /**
    * Create a new Viewer instance.
@@ -63,7 +68,7 @@ export class Viewer {
    */
   constructor(container: HTMLElement, options: ViewerOptions = {}) {
     this.container = container;
-    this.loader = new ModelLoader();
+    this.loader = new ModelLoader(this);
 
     // SCENE
     this.scene = new THREE.Scene();
@@ -84,30 +89,41 @@ export class Viewer {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.shadowMap.enabled = options.enableShadows ?? true;
     container.appendChild(this.renderer.domElement);
-
+    // this.renderer.setAnimationLoop(this.animate);
     // ENVIRONMENT MAP
     this.pmremGenerator = new THREE.PMREMGenerator(this.renderer);
-    this.scene.environment = this.pmremGenerator.fromScene(
-      new RoomEnvironment(),
-      0.04,
-    ).texture;
+    // this.scene.environment = this.pmremGenerator.fromScene(
+    //   new RoomEnvironment(),
+    //   0.04,
+    // ).texture;
 
     // LIGHTS
-    const ambient = new THREE.AmbientLight(0xffffff, 0.5);
-    this.scene.add(ambient);
+    this.ambient = new THREE.AmbientLight(0xddeeff, 2);
+    this.scene.add(this.ambient);
 
-    const dir = new THREE.DirectionalLight(0xffffff, 1);
-    dir.position.set(5, 10, 7.5);
+    this.sun = new THREE.DirectionalLight(0xffeedd, 10);
+    this.sun.position.set(50, 100, 75);
     if (options.enableShadows) {
-      dir.castShadow = true;
-      dir.shadow.camera.near = 0.5;
-      dir.shadow.camera.far = 50;
+      // this.renderer.shadowMap.type = THREE.PCFShadowMap // default
+      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap; // soft shadows
+      // this.renderer.shadowMap.type = THREE.VSMShadowMap; // variable size mapping
+      this.sun.castShadow = true;
+      this.sun.shadow.camera.near = 0.5;
+      this.sun.shadow.camera.far = 100;
+      this.sun.shadow.camera.left = -100;
+      this.sun.shadow.camera.right = 100;
+      this.sun.shadow.camera.top = 100;
+      this.sun.shadow.camera.bottom = -100;
+      this.sun.shadow.mapSize.width = 4096; // Higher values for better shadow quality
+      this.sun.shadow.mapSize.height = 4096; // Higher values for better shadow quality
+
+      this.sun.shadow.bias = -0.001; // Experiment with small negative values
     }
-    this.scene.add(dir);
+    this.scene.add(this.sun);
 
     // CAMERA CONTROLS
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
-    this.controls.enableDamping = true;
+    this.controls.enableDamping = false;
 
     // Setup camera orbit animation user interaction
     this._setup_orbit_animation_user_override();
@@ -128,20 +144,18 @@ export class Viewer {
   public async add_gltf(url: string, edges: boolean): Promise<LoadedModel> {
     const model = await this.loader.load(url);
 
-    // Optionally, set mesh properties here if needed
-    model.traverse((c) => {
-      if ((c as THREE.Mesh).isMesh) {
-        // Example: (c as THREE.Mesh).castShadow = true;
-      }
-    });
-
     const res: LoadedModel = {
       model: model,
       edges: null,
     };
 
-    this.add(model);
-
+    model.traverse((c) => {
+      if ((c as THREE.Mesh).isMesh) {
+        const mesh = c as THREE.Mesh;
+        mesh.castShadow = true; // Enable shadow casting
+        mesh.receiveShadow = true; // Enable shadow receiving
+      }
+    });
     if (edges) {
       model.traverse((c) => {
         if ((c as THREE.Mesh).isMesh) {
@@ -152,20 +166,21 @@ export class Viewer {
             0x000000,
             1,
           ) as LineSegments2;
-          this.add(thresh);
+          this.add(thresh, false);
 
           const cond = EdgeDecorator.conditionalEdges(
             mesh,
             0x000000,
             1,
           ) as LineSegments2;
-          this.add(cond);
+          this.add(cond, false);
           res.edges = [thresh, cond];
         }
       });
     } else {
       res.edges = null;
     }
+    this.add(model);
     return res;
   }
 
@@ -173,8 +188,11 @@ export class Viewer {
    * Add an object to the scene.
    * @param object The 3D object to add.
    */
-  public add(object: THREE.Object3D) {
+  public add(object: THREE.Object3D, update_shadow_camera = true) {
     this.scene.add(object);
+    if (update_shadow_camera) {
+      this.update_sun_shadow_camera();
+    }
   }
 
   /**
@@ -183,6 +201,7 @@ export class Viewer {
    */
   public remove(object: THREE.Object3D) {
     this.scene.remove(object);
+    this.update_sun_shadow_camera();
   }
 
   /**
@@ -201,8 +220,11 @@ export class Viewer {
    * Also ensures LineSegments2 materials have the correct resolution each frame.
    * @private
    */
-  private animate = () => {
+  public animate = () => {
     requestAnimationFrame(this.animate);
+    const delta = this.clock.getDelta();
+
+    this.mixers.forEach((mixer) => mixer.update(delta));
 
     // Update any LineSegments2 material resolution
     this.scene.traverse((obj) => {
@@ -224,7 +246,12 @@ export class Viewer {
    * @param object The object to frame.
    * @param fitOffset Controls how much empty space to leave around the object (default 1.2).
    */
-  public frame_object(object: THREE.Object3D, fitOffset = 1.2) {
+
+  public frame_object(
+    object: THREE.Object3D,
+    fit_offset: number = 1.2,
+    height_offset: number = 1.0,
+  ) {
     // Compute bounding box of the object (model)
     const box = new THREE.Box3().setFromObject(object);
 
@@ -241,14 +268,16 @@ export class Viewer {
     const fitHeightDistance =
       maxSize / (2 * Math.atan((Math.PI * this.camera.fov) / 360));
     const fitWidthDistance = fitHeightDistance / this.camera.aspect;
-    const distance = fitOffset * Math.max(fitHeightDistance, fitWidthDistance);
+    const distance = fit_offset * Math.max(fitHeightDistance, fitWidthDistance);
 
-    // New camera position
+    // New camera position: ensure a "bird’s-eye" view about 10 units above
     const direction = this.camera.position
       .clone()
       .sub(this.controls.target)
       .normalize();
     this.camera.position.copy(center).add(direction.multiplyScalar(distance));
+    this.camera.position.y = center.y + height_offset; // Force the camera to be ~10 units above center
+
     this.camera.near = distance / 100;
     this.camera.far = distance * 100;
     this.camera.updateProjectionMatrix();
@@ -256,7 +285,6 @@ export class Viewer {
     // Render once after framing
     this.renderer.render(this.scene, this.camera);
   }
-
   /**
    * Starts a smooth camera orbit animation around the controls target.
    * @param duration_seconds The duration (in seconds) for one full revolution.
@@ -378,6 +406,47 @@ export class Viewer {
 
     this.controls.addEventListener("end", () => {
       this.schedule_camera_orbit_restart();
+    });
+  }
+
+  /**
+   * Updates the shadow camera frustum of the directional light (this.sun)
+   * based on the bounding box of the current scene.
+   */
+  private update_sun_shadow_camera() {
+    if (!this.sun || !this.sun.castShadow) {
+      console.warn("Sun light is not configured or shadows are disabled.");
+      return;
+    }
+
+    // Calculate the bounding box of the entire scene
+    const boundingBox = new THREE.Box3().setFromObject(this.scene);
+    const size = boundingBox.getSize(new THREE.Vector3());
+    const center = boundingBox.getCenter(new THREE.Vector3());
+
+    // Expand the directional light's shadow camera frustum to cover the scene
+    const maxDim = Math.max(size.x, size.y, size.z);
+    const padding = 30; // Extra padding to ensure full coverage
+    this.sun.shadow.camera.left = -(maxDim / 2 + padding);
+    this.sun.shadow.camera.right = maxDim / 2 + padding;
+    this.sun.shadow.camera.top = maxDim / 2 + padding;
+    this.sun.shadow.camera.bottom = -(maxDim / 2 + padding);
+    this.sun.shadow.bias = -0.001; // Experiment with small negative values
+
+    // Set near and far planes based on the scene size
+    this.sun.shadow.camera.near = 0.1; // Minimum distance for shadows
+    this.sun.shadow.camera.far = size.z * 2; // Extend far enough to cover the scene
+
+    // Update the shadow camera projection matrix
+    this.sun.shadow.camera.updateProjectionMatrix();
+
+    console.log("Updated shadow camera frustum based on scene bounding box:", {
+      left: this.sun.shadow.camera.left,
+      right: this.sun.shadow.camera.right,
+      top: this.sun.shadow.camera.top,
+      bottom: this.sun.shadow.camera.bottom,
+      near: this.sun.shadow.camera.near,
+      far: this.sun.shadow.camera.far,
     });
   }
 }

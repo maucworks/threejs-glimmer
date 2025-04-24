@@ -1,11 +1,14 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader";
+import { Viewer } from "../viewer/viewer";
 
 export class ModelLoader {
   private loader: GLTFLoader;
+  private viewer: Viewer;
 
-  constructor(dracoDecoderPath?: string) {
+  constructor(viewer: Viewer, dracoDecoderPath?: string) {
+    this.viewer = viewer;
     if (!dracoDecoderPath) {
       dracoDecoderPath = "/examples/jsm/libs/draco/gltf/";
     }
@@ -23,6 +26,12 @@ export class ModelLoader {
       this.loader.load(
         url,
         (gltf) => {
+          const model = gltf.scene;
+          if (gltf.animations.length > 0) {
+            const mixer = new THREE.AnimationMixer(model);
+            mixer.clipAction(gltf.animations[0]).play();
+            this.viewer.mixers.push(mixer);
+          }
           resolve(gltf.scene);
         },
         undefined,
