@@ -75,17 +75,19 @@ export class Model {
       if (c.userData.is_conditional_edge) return;
 
       if ((c as THREE.Mesh).isMesh) {
-        // const mesh = this._bake_mesh(c as THREE.Mesh);
-        const mesh = c as THREE.Mesh;
+        if (!c.name || c.name.trim() === "") {
+          return;
+        }
+        const baked_mesh = this._bake_mesh(c as THREE.Mesh);
         const threshold_edges = this._generate_threshold_edges(
-          mesh,
+          baked_mesh,
           angle_degrees,
           color,
           line_width,
         ) as LineSegments2;
         if (threshold_edges) {
           result.push({
-            mesh: mesh,
+            mesh: c,
             threshold_edges: threshold_edges,
           });
         }

@@ -27,6 +27,7 @@
         "url": "/zwaluw_smooth.glb",
         "name": "zwaluw",
           "conditional_edges": { "color": "#000000", "lineWidth": 1, "threshold_angle": 2 },
+          "threshold_edges":{ "color": "#000000", "lineWidth":1 , "threshold_angle": 10 },
           "frame_object": { "fit_offset": 1.0, "height_offset": 0.0 },
           "orbit": { "duration": 25, "clockwise": true }
       },
@@ -37,6 +38,7 @@
       },
         {
         "url": "/ppl.glb",
+          "threshold_edges":{ "color": "#aaaaaa", "lineWidth":1 , "threshold_angle": 60 },
           "conditional_edges": { "color": "#000000", "lineWidth": 1, "threshold_angle": 2 },
           "name": "zwaluw_edge"
       },
@@ -46,7 +48,10 @@
       },
         {
         "url": "/windmolen.glb",
-          "conditional_edges": { "color": "#000000", "lineWidth": 1, "threshold_angle": 2 },
+            "conditional_edges": { "color": "#000000", "lineWidth": 1,
+                                   "threshold_angle": 2 },
+          "threshold_edges":{ "color": "#000000", "lineWidth":1 , "threshold_angle": 60 },
+
           "name": "zwaluw_site"
       }
 
