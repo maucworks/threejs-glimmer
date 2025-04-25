@@ -43,6 +43,7 @@ export class EdgeDecorator {
     lines.position.copy(mesh.position);
     lines.rotation.copy(mesh.rotation);
     lines.scale.copy(mesh.scale);
+    lines.userData.isEdge = true;
     return lines;
   }
 
@@ -66,23 +67,18 @@ export class EdgeDecorator {
     tresholdAngle = 2,
   ): THREE.Object3D {
     // Clone and prepare geometry, remove unwanted attributes, merge vertices for stability
-    const geo = mesh.geometry.clone().toNonIndexed();
     const group = new THREE.Group();
-    ["normal", "uv", "uv2"].forEach((attr) => geo.deleteAttribute(attr));
-    // const merged = BufferGeometryUtils.mergeVertices(geo, 10)!;
-    // const merged = BufferGeometryUtils.mergeVertices(geo, 1e-4);
-    const merged = BufferGeometryUtils.mergeVertices(geo, 1e-4);
-    // const merged = BufferGeometryUtils.mergeVertices(geo);
 
     // Thin line: uses custom conditional edge geometry and shader material
-    const condGeo = new ConditionalEdgesGeometry(merged, tresholdAngle);
-    const condMat = new THREE.ShaderMaterial(ConditionalEdgesShader);
-    condMat.uniforms.diffuse.value.set(color as any);
-    const thin = new THREE.LineSegments(condGeo, condMat);
-    thin.position.copy(mesh.position);
-    thin.scale.copy(mesh.scale);
-    thin.rotation.copy(mesh.rotation);
-    group.add(thin);
+
+    const condGeo = new ConditionalEdgesGeometry(mesh.geometry, tresholdAngle);
+    // const condMat = new THREE.ShaderMaterial(ConditionalEdgesShader);
+    // condMat.uniforms.diffuse.value.set(color as any);
+    // const thin = new THREE.LineSegments(condGeo, condMat);
+    // thin.position.copy(mesh.position);
+    // thin.scale.copy(mesh.scale);
+    // thin.rotation.copy(mesh.rotation);
+    // group.add(thin);
 
     // Thick line: uses custom geometry and material for fat line support
     // Type assertions are necessary due to custom class signatures
@@ -100,9 +96,9 @@ export class EdgeDecorator {
       thickMat as unknown as LineMaterial,
     );
 
-    thick.position.copy(mesh.position);
-    thick.scale.copy(mesh.scale);
-    thick.rotation.copy(mesh.rotation);
+    // thick.position.copy(mesh.position);
+    // thick.scale.copy(mesh.scale);
+    // thick.rotation.copy(mesh.rotation);
     group.add(thick);
     return group;
   }

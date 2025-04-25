@@ -1,8 +1,9 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment";
+// import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment";
 import { ModelLoader } from "../components/model_loader";
-import { EdgeDecorator } from "../components/edge_decorator";
+import { Model } from "../components/model";
+// import { EdgeDecorator } from "../components/edge_decorator";
 import type { LineSegments2 } from "three/examples/jsm/lines/LineSegments2";
 
 /**
@@ -46,13 +47,14 @@ export class Viewer {
   public renderer: THREE.WebGLRenderer;
   /** OrbitControls for interactive camera manipulation. */
   public controls: OrbitControls;
-  /** Model loader instance for loading glTF models. */
+  // Model loader instance for loading glTF models.
   public loader: ModelLoader;
 
+  public models: Model[] = [];
   public sun: THREE.DirectionalLight;
   public ambient: THREE.AmbientLight;
   private container: HTMLElement;
-  private pmremGenerator: THREE.PMREMGenerator;
+  // private pmremGenerator: THREE.PMREMGenerator;
   private _orbit_animation_id?: number;
   private _orbit_restart_timeout_id?: number;
   private _orbit_duration_seconds: number = 5; // Default: 5 seconds per revolution
@@ -68,7 +70,7 @@ export class Viewer {
    */
   constructor(container: HTMLElement, options: ViewerOptions = {}) {
     this.container = container;
-    this.loader = new ModelLoader(this);
+    this.loader = new ModelLoader();
 
     // SCENE
     this.scene = new THREE.Scene();
@@ -91,7 +93,7 @@ export class Viewer {
     container.appendChild(this.renderer.domElement);
     // this.renderer.setAnimationLoop(this.animate);
     // ENVIRONMENT MAP
-    this.pmremGenerator = new THREE.PMREMGenerator(this.renderer);
+    // this.pmremGenerator = new THREE.PMREMGenerator(this.renderer);
     // this.scene.environment = this.pmremGenerator.fromScene(
     //   new RoomEnvironment(),
     //   0.04,
@@ -135,74 +137,41 @@ export class Viewer {
     this.animate();
   }
 
-  /**
-   * Load a glTF model into the scene.
-   * @param url Path or URL to the glTF model file.
-   * @param edges If true, computes and adds edge decorations to the model.
-   * @returns Promise resolving to a LoadedModel object.
-   */
-  public async add_gltf(url: string, edges: boolean): Promise<LoadedModel> {
-    const model = await this.loader.load(url);
-
-    const res: LoadedModel = {
-      model: model,
-      edges: null,
-    };
-
-    model.traverse((c) => {
-      if ((c as THREE.Mesh).isMesh) {
-        const mesh = c as THREE.Mesh;
-        mesh.castShadow = true; // Enable shadow casting
-        mesh.receiveShadow = true; // Enable shadow receiving
-      }
-    });
-    if (edges) {
-      model.traverse((c) => {
-        if ((c as THREE.Mesh).isMesh) {
-          const mesh = c as THREE.Mesh;
-          const thresh = EdgeDecorator.thresholdEdges(
-            mesh,
-            85,
-            0x000000,
-            1,
-          ) as LineSegments2;
-          this.add(thresh, false);
-
-          const cond = EdgeDecorator.conditionalEdges(
-            mesh,
-            0x000000,
-            1,
-            1,
-          ) as LineSegments2;
-          this.add(cond, false);
-          res.edges = [thresh, cond];
-        }
-      });
-    } else {
-      res.edges = null;
-    }
-    this.add(model);
-    return res;
-  }
-
-  /**
-   * Add an object to the scene.
-   * @param object The 3D object to add.
-   */
-  public add(object: THREE.Object3D, update_shadow_camera = true) {
-    this.scene.add(object);
-    if (update_shadow_camera) {
-      this.update_sun_shadow_camera();
-    }
-  }
-
-  /**
-   * Remove an object from the scene.
-   * @param object The 3D object to remove.
-   */
-  public remove(object: THREE.Object3D) {
-    this.scene.remove(object);
+  public add_model(model: Model) {
+    this.models.push(model);
+    this.scene.add(model.group);
+    this.mixers.push(...model.mixers);
     this.update_sun_shadow_camera();
+    // console.log("mixers:", this.mixers);
+    console.log("Added model:", model.group.name);
+    console.log(
+      "Current models:",
+      this.models.map((m) => m.group.name),
+    );
+  }
+
+  public remove_model(model: Model) {
+    this.models = this.models.filter((m) => m !== model);
+    this.scene.remove(model.group);
+    this.mixers = this.mixers.filter((m) => !model.mixers.includes(m));
+    this.update_sun_shadow_camera();
+    console.log("Removed model:", model.group.name);
+  }
+
+  public get_models() {
+    return this.models;
+  }
+
+  public find_model(name: string) {
+    return this.models.find((m) => m.group.name === name);
+  }
+
+  public async new_model(url: string, name?: string): Promise<Model> {
+    const model = new Model(this.scene, this.loader, url, name);
+    await model.load();
+    this.add_model(model);
+
+    return model;
   }
 
   /**
@@ -441,13 +410,13 @@ export class Viewer {
     // Update the shadow camera projection matrix
     this.sun.shadow.camera.updateProjectionMatrix();
 
-    console.log("Updated shadow camera frustum based on scene bounding box:", {
-      left: this.sun.shadow.camera.left,
-      right: this.sun.shadow.camera.right,
-      top: this.sun.shadow.camera.top,
-      bottom: this.sun.shadow.camera.bottom,
-      near: this.sun.shadow.camera.near,
-      far: this.sun.shadow.camera.far,
-    });
+    // console.log("Updated shadow camera frustum based on scene bounding box:", {
+    //   left: this.sun.shadow.camera.left,
+    //   right: this.sun.shadow.camera.right,
+    //   top: this.sun.shadow.camera.top,
+    //   bottom: this.sun.shadow.camera.bottom,
+    //   near: this.sun.shadow.camera.near,
+    //   far: this.sun.shadow.camera.far,
+    // });
   }
 }
