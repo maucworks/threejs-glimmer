@@ -107,8 +107,8 @@ export class Viewer {
     this.sun.position.set(50, 100, 75);
     if (options.enableShadows) {
       // this.renderer.shadowMap.type = THREE.PCFShadowMap // default
-      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap; // soft shadows
-      // this.renderer.shadowMap.type = THREE.VSMShadowMap; // variable size mapping
+      // this.renderer.shadowMap.type = THREE.PCFSoftShadowMap; // soft shadows
+      this.renderer.shadowMap.type = THREE.VSMShadowMap; // variable size mapping
       this.sun.castShadow = true;
       this.sun.shadow.camera.near = 0.5;
       this.sun.shadow.camera.far = 100;
@@ -116,10 +116,12 @@ export class Viewer {
       this.sun.shadow.camera.right = 100;
       this.sun.shadow.camera.top = 100;
       this.sun.shadow.camera.bottom = -100;
-      this.sun.shadow.mapSize.width = 4096; // Higher values for better shadow quality
-      this.sun.shadow.mapSize.height = 4096; // Higher values for better shadow quality
+      this.sun.shadow.mapSize.width = 2048; // Higher values for better shadow quality
+      this.sun.shadow.mapSize.height = 2048; // Higher values for better shadow quality
 
-      this.sun.shadow.bias = -0.001; // Experiment with small negative values
+      this.sun.shadow.bias = -0.0005; // Experiment with small negative values
+      this.sun.shadow.radius = 3;
+      this.sun.shadow.blurSamples = 16;
     }
     this.scene.add(this.sun);
 
