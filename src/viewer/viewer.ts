@@ -1,5 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls";
+import { RGBELoader } from "three/examples/jsm/loaders/RGBELoader";
+import { UltraHDRLoader } from "three/examples/jsm/loaders/UltraHDRLoader";
 // import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment";
 import { ModelLoader } from "../components/model_loader";
 import { Model } from "../components/model";
@@ -25,7 +27,45 @@ export interface ViewerOptions {
   /** Exposure for tone mapping (default: Three.js default). */
   exposure?: number;
   /** Enable shadow mapping (default: true). */
-  enableShadows?: boolean;
+  shadows?: boolean;
+}
+
+export enum EnvironmentType {
+  SKY = "sky",
+  HDR = "hdr",
+  ULTRA = "ultra",
+  ROOM = "room",
+  NONE = "none",
+}
+
+export type SunSettings = {
+  color?: number;
+  intensity?: number;
+  position?: THREE.Vector3;
+  distance?: number;
+  castShadow?: boolean;
+  shadowMapSize?: number;
+  shadowCameraNear?: number;
+  shadowCameraFar?: number;
+  shadowCameraLeft?: number;
+  shadowCameraRight?: number;
+  shadowCameraTop?: number;
+  shadowCameraBottom?: number;
+  shadowBias?: number;
+  shadowRadius?: number;
+  shadowBlurSamples?: number;
+};
+
+export type SunOptions = {
+  enabled: boolean;
+  shadow: boolean;
+  settings?: SunSettings;
+};
+
+export interface Environment {
+  type: EnvironmentType;
+  url?: string;
+  sun: SunOptions;
 }
 
 /**
@@ -51,8 +91,10 @@ export class Viewer {
   public loader: ModelLoader;
 
   public models: Model[] = [];
-  public sun: THREE.DirectionalLight;
-  public ambient: THREE.AmbientLight;
+  public sun: THREE.DirectionalLight | null = null;
+  public ambient: THREE.AmbientLight | null = null;
+
+  public options: ViewerOptions = {};
   private container: HTMLElement;
   // private pmremGenerator: THREE.PMREMGenerator;
   private _orbit_animation_id?: number;
@@ -69,6 +111,7 @@ export class Viewer {
    * @param options Optional viewer configuration.
    */
   constructor(container: HTMLElement, options: ViewerOptions = {}) {
+    this.options = options;
     this.container = container;
     this.loader = new ModelLoader();
 
@@ -89,41 +132,12 @@ export class Viewer {
     this.renderer.setSize(container.clientWidth, container.clientHeight);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.shadowMap.enabled = options.enableShadows ?? true;
+    this.renderer.shadowMap.enabled = options.shadows ?? true;
     container.appendChild(this.renderer.domElement);
-    // this.renderer.setAnimationLoop(this.animate);
-    // ENVIRONMENT MAP
-    // this.pmremGenerator = new THREE.PMREMGenerator(this.renderer);
-    // this.scene.environment = this.pmremGenerator.fromScene(
-    //   new RoomEnvironment(),
-    //   0.04,
-    // ).texture;
 
     // LIGHTS
-    this.ambient = new THREE.AmbientLight(0xddeeff, 2);
-    this.scene.add(this.ambient);
-
-    this.sun = new THREE.DirectionalLight(0xffeedd, 10);
-    this.sun.position.set(50, 100, 75);
-    if (options.enableShadows) {
-      // this.renderer.shadowMap.type = THREE.PCFShadowMap // default
-      // this.renderer.shadowMap.type = THREE.PCFSoftShadowMap; // soft shadows
-      this.renderer.shadowMap.type = THREE.VSMShadowMap; // variable size mapping
-      this.sun.castShadow = true;
-      this.sun.shadow.camera.near = 0.5;
-      this.sun.shadow.camera.far = 100;
-      this.sun.shadow.camera.left = -100;
-      this.sun.shadow.camera.right = 100;
-      this.sun.shadow.camera.top = 100;
-      this.sun.shadow.camera.bottom = -100;
-      this.sun.shadow.mapSize.width = 2048; // Higher values for better shadow quality
-      this.sun.shadow.mapSize.height = 2048; // Higher values for better shadow quality
-
-      this.sun.shadow.bias = -0.0005; // Experiment with small negative values
-      this.sun.shadow.radius = 3;
-      this.sun.shadow.blurSamples = 16;
-    }
-    this.scene.add(this.sun);
+    // this.set_ambient_lighting(0xddeeff, 2);
+    // this.create_sun(this.scene, 0xffeedd, 2);
 
     // CAMERA CONTROLS
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
@@ -139,24 +153,25 @@ export class Viewer {
     this.animate();
   }
 
-  public add_model(model: Model) {
+  public add_model(model: Model, fit_shadow: boolean = true) {
     this.models.push(model);
     this.scene.add(model.group);
     this.mixers.push(...model.mixers);
-    this.update_sun_shadow_camera();
     // console.log("mixers:", this.mixers);
     console.log("Added model:", model.group.name);
     console.log(
       "Current models:",
       this.models.map((m) => m.group.name),
     );
+    if (fit_shadow) {
+      this.create_sun(model.group);
+    }
   }
 
   public remove_model(model: Model) {
     this.models = this.models.filter((m) => m !== model);
     this.scene.remove(model.group);
     this.mixers = this.mixers.filter((m) => !model.mixers.includes(m));
-    this.update_sun_shadow_camera();
     console.log("Removed model:", model.group.name);
   }
 
@@ -168,10 +183,14 @@ export class Viewer {
     return this.models.find((m) => m.group.name === name);
   }
 
-  public async new_model(url: string, name?: string): Promise<Model> {
+  public async new_model(
+    url: string,
+    name: string = "undefined",
+    fit_shadow: boolean = true,
+  ): Promise<Model> {
     const model = new Model(this.scene, this.loader, url, name);
     await model.load();
-    this.add_model(model);
+    this.add_model(model, fit_shadow);
 
     return model;
   }
@@ -381,44 +400,168 @@ export class Viewer {
     });
   }
 
-  /**
-   * Updates the shadow camera frustum of the directional light (this.sun)
-   * based on the bounding box of the current scene.
-   */
-  private update_sun_shadow_camera() {
-    if (!this.sun || !this.sun.castShadow) {
-      console.warn("Sun light is not configured or shadows are disabled.");
-      return;
+  create_sun(
+    fit_object: THREE.Object3D = this.scene,
+    color: number = 0xffeedd,
+    intensity: number = 2,
+  ): void {
+    const bb = new THREE.Box3().setFromObject(fit_object);
+    const size = bb.getSize(new THREE.Vector3());
+    const maxDim = Math.max(10, Math.max(size.x, size.y, size.z));
+    let pos = new THREE.Vector3(0, 1, 0).normalize();
+    // Remove the existing sun from the scene (if it exists)
+    if (this.sun) {
+      pos = this.sun.position.clone();
+      this.scene.remove(this.sun);
+      this.sun.dispose(); // Dispose of the light to free resources
+    }
+    // const pos = this._infer_sun_position_from_env_map().multiplyScalar(maxDim);
+    console.log("Sun position:", pos);
+
+    // Create a new sun (DirectionalLight)
+    this.sun = new THREE.DirectionalLight(color, intensity);
+    this.sun.position.copy(pos);
+
+    if (this.options.shadows) {
+      this.sun.castShadow = true;
+
+      // Calculate and set shadow map size
+      const baseResolution = 512;
+      const scaleFactor = Math.ceil(maxDim / 100); // Adjust divisor for sensitivity
+      const mapSize = Math.min(
+        Math.pow(2, Math.ceil(Math.log2(baseResolution * scaleFactor))),
+        this.renderer.capabilities.maxTextureSize, // Ensure it's within the device limit
+      );
+      console.log("Shadow map size:", mapSize);
+      this.sun.shadow.mapSize.width = mapSize;
+      this.sun.shadow.mapSize.height = mapSize;
+
+      // Configure shadow camera frustum
+      const padding = 30; // Extra padding for coverage
+
+      this.sun.shadow.camera.left = -(maxDim / 2 + padding);
+      this.sun.shadow.camera.right = maxDim / 2 + padding;
+      this.sun.shadow.camera.top = maxDim / 2 + padding;
+      this.sun.shadow.camera.bottom = -(maxDim / 2 + padding);
+      this.sun.shadow.camera.near = 0.1;
+      this.sun.shadow.camera.far = maxDim * 2; // Extend far enough to cover the scene
+
+      // Configure shadow bias and other shadow settings
+      this.sun.shadow.bias = -0.001; // Adjust to avoid shadow acne
+      this.sun.shadow.radius = 3;
+      this.sun.shadow.blurSamples = 16; // For VSMShadowMap only
+      console.log(`Recreated sun with shadow map size: ${mapSize}x${mapSize}`);
     }
 
-    // Calculate the bounding box of the entire scene
-    const boundingBox = new THREE.Box3().setFromObject(this.scene);
-    const size = boundingBox.getSize(new THREE.Vector3());
-    const center = boundingBox.getCenter(new THREE.Vector3());
+    // Add the new sun to the scene
+    this.scene.add(this.sun);
+  }
 
-    // Expand the directional light's shadow camera frustum to cover the scene
-    const maxDim = Math.max(size.x, size.y, size.z);
-    const padding = 30; // Extra padding to ensure full coverage
-    this.sun.shadow.camera.left = -(maxDim / 2 + padding);
-    this.sun.shadow.camera.right = maxDim / 2 + padding;
-    this.sun.shadow.camera.top = maxDim / 2 + padding;
-    this.sun.shadow.camera.bottom = -(maxDim / 2 + padding);
-    this.sun.shadow.bias = -0.001; // Experiment with small negative values
+  set_hdr_environment(url: string, ultra: boolean = false): void {
+    const pmremGenerator = new THREE.PMREMGenerator(this.renderer);
+    pmremGenerator.compileEquirectangularShader();
+    let loader: RGBELoader | UltraHDRLoader;
+    if (ultra) {
+      console.log("Using UltraHDRLoader");
+      loader = new UltraHDRLoader();
+    } else {
+      console.log("Using RGBELoader");
+      loader = new RGBELoader();
+    }
 
-    // Set near and far planes based on the scene size
-    this.sun.shadow.camera.near = 0.1; // Minimum distance for shadows
-    this.sun.shadow.camera.far = size.z * 2; // Extend far enough to cover the scene
+    loader.load(
+      `${url}`,
+      (texture) => {
+        console.log("Loaded HDR texture:", texture);
+        const env_map = pmremGenerator.fromEquirectangular(texture).texture;
 
-    // Update the shadow camera projection matrix
-    this.sun.shadow.camera.updateProjectionMatrix();
+        this.scene.background = env_map;
+        this.scene.environment = env_map;
+        const pos = this._infer_sun_position_from_env_map(texture);
+        console.log("Inferred sun position:", pos);
+        this.sun?.position.copy(pos);
+        texture.dispose();
+        pmremGenerator.dispose();
+      },
+      undefined,
+      (error) => {
+        console.error("Error loading HDR texture:", error);
+      },
+    );
+  }
 
-    // console.log("Updated shadow camera frustum based on scene bounding box:", {
-    //   left: this.sun.shadow.camera.left,
-    //   right: this.sun.shadow.camera.right,
-    //   top: this.sun.shadow.camera.top,
-    //   bottom: this.sun.shadow.camera.bottom,
-    //   near: this.sun.shadow.camera.near,
-    //   far: this.sun.shadow.camera.far,
-    // });
+  set_ambient_lighting(color: number = 0xddeeff, intensity: number = 2) {
+    this.ambient = new THREE.AmbientLight(color, intensity);
+    this.scene.add(this.ambient);
+  }
+
+  private _infer_sun_position_from_env_map(
+    texture: THREE.Texture,
+  ): THREE.Vector3 {
+    // const texture = this.env_map as THREE.Texture;
+    // console.log("texture:", texture);
+    // if (!texture || !texture.image || !texture.image.data) {
+    // console.warn("Scene background is not a valid environment map texture.");
+    // return new THREE.Vector3(0, 1, 0).normalize(); // Default fallback direction
+    // }
+
+    const width = texture.image.width;
+    const height = texture.image.height;
+    const data = texture.image.data; // Float32Array with RGBE format
+
+    let maxLuminance = 0;
+    const brightestPixels: { x: number; y: number }[] = [];
+
+    // Iterate through all pixels to find the brightest ones
+    for (let i = 0; i < data.length; i += 4) {
+      const r = data[i];
+      const g = data[i + 1];
+      const b = data[i + 2];
+
+      const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+
+      if (luminance > maxLuminance) {
+        maxLuminance = luminance;
+        brightestPixels.length = 0; // Clear the array as we found a new max
+        const pixelIndex = i / 4;
+        brightestPixels.push({
+          x: pixelIndex % width,
+          y: Math.floor(pixelIndex / width),
+        });
+      } else if (luminance === maxLuminance) {
+        const pixelIndex = i / 4;
+        brightestPixels.push({
+          x: pixelIndex % width,
+          y: Math.floor(pixelIndex / width),
+        });
+      }
+    }
+
+    // Average the positions of all brightest pixels
+    let avgX = 0;
+    let avgY = 0;
+    brightestPixels.forEach((pixel) => {
+      avgX += pixel.x;
+      avgY += pixel.y;
+    });
+    avgX /= brightestPixels.length;
+    avgY /= brightestPixels.length;
+
+    // Convert average pixel coordinates to spherical coordinates
+    let phi = (avgX / width) * 2 * Math.PI; // longitude [0, 2π]
+    phi = (phi + Math.PI) % (2 * Math.PI);
+    const theta = (avgY / height) * Math.PI; // latitude [0, π]
+
+    // Convert spherical to Cartesian coordinates
+    // No need to invert because this is the position on the unit sphere
+    const position = new THREE.Vector3(
+      Math.sin(theta) * Math.cos(phi), // x
+      Math.cos(theta), // y (up)
+      Math.sin(theta) * Math.sin(phi), // z
+    );
+
+    position.normalize(); // Ensure the vector is a unit vector
+
+    return position.multiplyScalar(100); // Scale to a reasonable distance
   }
 }

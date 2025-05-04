@@ -15,50 +15,7 @@
 <body>
   <div id="app">
 
-    
-<glimmer-viewer style="width:100%;height:100%; display:block">
-  <script type="application/json" data-type="config">
-    {"viewer":{
-      "enableShadows": true
-    },
-     "models":
-    [
-      {
-        "url": "/zwaluw_smooth.glb",
-        "name": "zwaluw",
-          "conditional_edges": { "color": "#000000", "lineWidth": 3, "threshold_angle": 2 },
-          "frame_object": { "fit_offset": 1.0, "height_offset": 0.0 },
-          "orbit": { "duration": 25, "clockwise": true }
-      },
-      {
-        "url": "/zwaluw_edge.glb",
-          "threshold_edges":{ "color": "#aaaaaa", "lineWidth":1 , "threshold_angle": 60 },
-          "name": "zwaluw_edge"
-      },
-        {
-        "url": "/ppl.glb",
-          "conditional_edges": { "color": "#000000", "lineWidth": 1, "threshold_angle": 2 },
-          "name": "zwaluw_edge"
-      },
-      {
-        "url": "/zwaluw_site.glb",
-          "name": "zwaluw_site"
-      },
-        {
-        "url": "/windmolen.glb",
-            "conditional_edges": { "color": "#000000", "lineWidth": 1,
-                                   "threshold_angle": 2 },
-          "threshold_edges":{ "color": "#000000", "lineWidth":1 , "threshold_angle": 60 },
-
-          "name": "zwaluw_site"
-      }
-
-    ]
-    }
-  </script>
-</glimmer-viewer>
-
-  </div>
+   </div>
   <!-- Vite will inject the JS and CSS -->
 </body>
 </html>
