@@ -1,13 +1,11 @@
 import * as THREE from 'three'
 import { Environment } from '../environment'
 import { Sun } from '../environment'
-
 import { Settings } from '../settings'
-import { ModelLoader } from '../components/model_loader'
-import { Model } from '../components/model'
 import type { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls'
 import type { AnimationCallback } from './types'
+import { ModelManager } from '../model'
 
 /**
  * Structure representing a model loaded into the scene, with optional edge decorations.
@@ -35,9 +33,8 @@ export class Viewer {
   public camera: THREE.PerspectiveCamera
   public renderer: THREE.WebGLRenderer
   public controls: OrbitControls
-  public loader: ModelLoader
 
-  public models: Model[] = []
+  public model_manager: ModelManager
   public sun: Sun
   public environment: Environment
 
@@ -61,10 +58,7 @@ export class Viewer {
     // MAIN
     this.scene = new THREE.Scene()
     this.settings = Settings.use(options)
-    this.environment = new Environment(this)
-    this.sun = new Sun(this)
     this.container = container
-    this.loader = new ModelLoader()
 
     // RENDERER
     this.renderer = new THREE.WebGLRenderer({ antialias: true })
@@ -73,8 +67,12 @@ export class Viewer {
     this.renderer.setSize(container.clientWidth, container.clientHeight)
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping
     this.renderer.outputColorSpace = THREE.SRGBColorSpace
-    this.renderer.shadowMap.enabled = options.shadows ?? true
-    container.appendChild(this.renderer.domElement)
+    this.container.appendChild(this.renderer.domElement)
+
+    this.environment = new Environment(this)
+    this.sun = new Sun(this)
+    this.model_manager = new ModelManager(this)
+
     // CAMERA
     const aspect = container.clientWidth / container.clientHeight
     this.camera = new THREE.PerspectiveCamera(75, aspect, 0.1, 1000)
@@ -88,6 +86,8 @@ export class Viewer {
     window.addEventListener('resize', () => this.onWindowResize())
     // Start main render loop
     this.animate()
+
+    console.log('Viewer: Initializing...')
   }
 
   // public add_model(model: Model, fit_shadow: boolean = true) {
@@ -204,13 +204,16 @@ export class Viewer {
    * @param fitOffset Controls how much empty space to leave around the object (default 1.2).
    */
 
-  public frame_object(object: THREE.Object3D, fit_offset: number = 1.2, height_offset: number = 1.0) {
+  public frame_object(object: THREE.Object3D, fit_offset: number = 0.2, height_offset: number = 1.0) {
+    fit_offset = fit_offset + 1
     // Compute bounding box of the object (model)
     const box = new THREE.Box3().setFromObject(object)
-
+    console.log('Bounding box:', box)
     // Compute size and center
     const size = box.getSize(new THREE.Vector3())
     const center = box.getCenter(new THREE.Vector3())
+    console.log('Size:', size)
+    console.log('Center:', center)
 
     // Set controls target to center
     this.controls.target.copy(center)
@@ -230,7 +233,6 @@ export class Viewer {
     this.camera.near = distance / 100
     this.camera.far = distance * 100
     this.camera.updateProjectionMatrix()
-
     // Render once after framing
     this.renderer.render(this.scene, this.camera)
   }

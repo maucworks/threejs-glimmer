@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 // Define the Zod schema for settings
 export const SunSettingsSchema = z.object({
-  color: z.number().default(0xffffff),
+  color: z.number().default(0xff0000),
   intensity: z.number().default(1),
   position: z.tuple([z.number(), z.number(), z.number()]).default([10, 10, 10]),
   shadow: z.boolean().default(true),

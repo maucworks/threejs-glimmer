@@ -32,6 +32,7 @@ export class Environment {
   }
 
   update(environmentSettings: any): void {
+    console.log('Updating environment settings:', environmentSettings)
     const type = environmentSettings.type
     const url = environmentSettings.url
 

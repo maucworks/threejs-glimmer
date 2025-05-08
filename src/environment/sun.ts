@@ -81,6 +81,7 @@ export class Sun {
     const intensity = this.sun_settings.intensity
     this.sun = new THREE.DirectionalLight(color, intensity)
     if (this.sun_settings.shadow) {
+      this.viewer.renderer.shadowMap.enabled = true
       this.sun.castShadow = true
       this.sun_fit_shadow()
     }
