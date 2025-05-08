@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from 'zod'
 
 // Define the Zod schema for settings
 export const SunSettingsSchema = z.object({
@@ -6,13 +6,16 @@ export const SunSettingsSchema = z.object({
   intensity: z.number().default(1),
   position: z.tuple([z.number(), z.number(), z.number()]).default([10, 10, 10]),
   shadow: z.boolean().default(true),
-});
+})
+export type SunSettingsType = z.infer<typeof SunSettingsSchema> // Infer the correct type from the schema
 
 export const EnvironmentSchema = z.object({
-  type: z.enum(["sky", "hdr", "ultra", "room", "none"]).default("none"),
+  type: z.enum(['sky', 'hdr', 'ultra', 'room', 'none']).default('none'),
   url: z.string().optional(),
   sun: SunSettingsSchema.optional(),
-});
+  transparent: z.boolean().default(false),
+})
+export type EnvironmentType = z.infer<typeof EnvironmentSchema> // Infer the correct type from the schema
 
 export const ModelSettingsSchema = z.object({
   url: z.string(),
@@ -37,12 +40,11 @@ export const ModelSettingsSchema = z.object({
       height_offset: z.number().optional(),
     })
     .optional(),
-});
+})
+export type ModelSettingsType = z.infer<typeof ModelSettingsSchema> // Infer the correct type from the schema
 
 export const SettingsSchema = z.object({
-  shadows: z.boolean().default(true),
-  background_color: z.number().default(0x222222),
-  environment: EnvironmentSchema.default({ type: "none" }),
+  environment: EnvironmentSchema.default({ type: 'none' }),
   models: z.array(ModelSettingsSchema).default([]),
-});
-
+})
+export type SettingsType = z.infer<typeof SettingsSchema> // Infer the correct type from the schema
