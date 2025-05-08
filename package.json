@@ -21,7 +21,8 @@
   "license": "ISC",
   "dependencies": {
     "three": "^0.175.0",
-    "uuid": "^11.1.0"
+    "uuid": "^11.1.0",
+    "zod": "^3.24.3"
   },
   "devDependencies": {
     "@types/dat.gui": "^0.7.13",
