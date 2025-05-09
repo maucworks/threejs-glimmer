@@ -1,6 +1,6 @@
 import * as THREE from 'three'
-import { Environment } from '../environment'
-import { Sun } from '../environment'
+import { Environment, Sun } from '../environment'
+
 import { Settings } from '../settings'
 import type { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls'
@@ -35,14 +35,14 @@ export class Viewer {
   public controls: OrbitControls
 
   public model_manager: ModelManager
-  public sun: Sun
   public environment: Environment
+  public sun: Sun | null = null
 
   private container: HTMLElement
   // private pmremGenerator: THREE.PMREMGenerator;
   private _orbit_animation_id?: number
   private _orbit_restart_timeout_id?: number
-  private _orbit_duration_seconds: number = 5 // Default: 5 seconds per revolution
+  private _orbit_duration_seconds: number = 45 // Default: 5 seconds per revolution
   private _orbit_clockwise: boolean = true
   // animation mixers for loaded models
   private clock = new THREE.Clock()
@@ -84,49 +84,12 @@ export class Viewer {
     this._setup_orbit_animation_user_override()
     // Handle window resizing
     window.addEventListener('resize', () => this.onWindowResize())
-    // Start main render loop
+    // Start main render loonp
     this.animate()
 
     console.log('Viewer: Initializing...')
   }
 
-  // public add_model(model: Model, fit_shadow: boolean = true) {
-  //   this.models.push(model)
-  //   this.scene.add(model.group)
-  //   this.mixers.push(...model.mixers)
-  //   // console.log("mixers:", this.mixers);
-  //   console.log('Added model:', model.group.name)
-  //   console.log(
-  //     'Current models:',
-  //     this.models.map((m) => m.group.name)
-  //   )
-  //   if (fit_shadow) {
-  //     this.create_sun(model.group)
-  //   }
-  // }
-
-  // public remove_model(model: Model) {
-  //   this.models = this.models.filter((m) => m !== model)
-  //   this.scene.remove(model.group)
-  //   this.mixers = this.mixers.filter((m) => !model.mixers.includes(m))
-  //   console.log('Removed model:', model.group.name)
-  // }
-
-  // public get_models() {
-  //   return this.models
-  // }
-
-  // public find_model(name: string) {
-  //   return this.models.find((m) => m.group.name === name)
-  // }
-
-  // public async new_model(url: string, name: string = 'undefined', fit_shadow: boolean = true): Promise<Model> {
-  //   const model = new Model(this.scene, this.loader, url, name)
-  //   await model.load()
-  //   this.add_model(model, fit_shadow)
-
-  //   return model
-  // }
   /*
    * Animation Mixers
    */
@@ -180,9 +143,8 @@ export class Viewer {
   public animate = () => {
     requestAnimationFrame(this.animate)
     const delta = this.clock.getDelta()
-
-    // this.mixers.forEach((mixer) => mixer.update(delta))
-
+    this.update_animation_mixers(delta)
+    this.execute_animation_callbacks(delta)
     // Update any LineSegments2 material resolution
     this.scene.traverse((obj) => {
       if ('material' in obj) {
@@ -208,12 +170,9 @@ export class Viewer {
     fit_offset = fit_offset + 1
     // Compute bounding box of the object (model)
     const box = new THREE.Box3().setFromObject(object)
-    console.log('Bounding box:', box)
     // Compute size and center
     const size = box.getSize(new THREE.Vector3())
     const center = box.getCenter(new THREE.Vector3())
-    console.log('Size:', size)
-    console.log('Center:', center)
 
     // Set controls target to center
     this.controls.target.copy(center)
@@ -244,7 +203,7 @@ export class Viewer {
    */
   public start_camera_orbit_animation(duration_seconds?: number, clockwise?: boolean, ease_in_seconds = 1) {
     if (!duration_seconds) {
-      duration_seconds = 5
+      duration_seconds = 30
     }
     this._orbit_duration_seconds = duration_seconds
     if (clockwise === undefined) {

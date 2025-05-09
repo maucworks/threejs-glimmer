@@ -1,6 +1,7 @@
 import { v4 as uuidv4 } from 'uuid'
 import * as THREE from 'three'
 import { ModelLoader } from './model_loader'
+import { Viewer } from '../viewer'
 // import { EdgeDecorator } from "./edge_decorator";
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader'
 import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils'
@@ -11,28 +12,31 @@ import { ConditionalEdgesGeometry } from '../components/conditional_lines/condit
 import { ConditionalLineSegmentsGeometry } from '../components/conditional_lines/conditional_line_segments_geometry'
 import { ConditionalEdgesShader } from '../shaders/conditional_edges_shader'
 import { ConditionalLineMaterial } from '../shaders/conditional_line_material'
+import type { ModelSettingsType } from '../settings/schema'
 
 export class Model {
   public group: THREE.Group
-  public mixers: THREE.AnimationMixer[] = []
+  // public mixers: THREE.AnimationMixer[] = []
   private loader: ModelLoader
+  private viewer: Viewer
   private scene: THREE.Scene
-  public url: string
+  public settings: ModelSettingsType
 
-  constructor(scene: THREE.Scene, loader: ModelLoader, url: string, name?: string) {
+  constructor(viewer: Viewer, loader: ModelLoader, modelsettings: ModelSettingsType, name?: string) {
     this.group = new THREE.Group()
     if (name) {
       this.group.name = name
     } else {
       this.group.name = uuidv4()
     }
-
-    this.scene = scene
+    this.viewer = viewer
+    this.scene = viewer.scene
     this.loader = loader
-    this.url = url
+    this.settings = modelsettings
   }
   async load(): Promise<this> {
-    const gltf: GLTF = await this.loader.load_gltf(this.url)
+    const url = this.settings.url
+    const gltf: GLTF = await this.loader.load_gltf(url)
     const animations = gltf.animations as THREE.AnimationClip[]
     // Add the GLTF scene to your group
     this.group.add(gltf.scene as THREE.Group)
@@ -40,11 +44,38 @@ export class Model {
     // AnimationMixer must target the gltf.scene!
     if (animations && animations.length) {
       const mixer = new THREE.AnimationMixer(gltf.scene)
-      this.mixers.push(mixer)
+      // this.mixers.push(mixer)
       for (const clip of animations) {
         mixer.clipAction(clip).play()
       }
+      // Register the mixer with the viewer
+      this.viewer.register_animation_mixer(mixer)
     }
+
+    // Apply any additional settings (e.g., edges, color)
+    if (this.settings.color) this.set_color(this.settings.color)
+    if (this.settings.conditional_edges) {
+      this.add_conditional_edges(
+        this.settings.conditional_edges.color ?? 0x000000,
+        this.settings.conditional_edges.line_width ?? 1,
+        this.settings.conditional_edges.threshold_angle ?? 1
+      )
+    }
+    if (this.settings.threshold_edges) {
+      this.add_threshold_edges(
+        this.settings.threshold_edges.threshold_angle ?? 60,
+        this.settings.threshold_edges.color ?? 0x000000,
+        this.settings.threshold_edges.line_width ?? 1
+      )
+    }
+    if (this.settings.frame_object) {
+      this.viewer.frame_object(
+        this.group,
+        this.settings.frame_object.fit_offset ?? 1,
+        this.settings.frame_object.height_offset ?? 0
+      )
+    }
+
     // Set shadows on all meshes in the loaded scene
     gltf.scene.traverse((c) => {
       if ((c as THREE.Mesh).isMesh) {

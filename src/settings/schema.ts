@@ -20,6 +20,7 @@ export type EnvironmentType = z.infer<typeof EnvironmentSchema> // Infer the cor
 export const ModelSettingsSchema = z.object({
   url: z.string(),
   color: z.number().optional(),
+  shadow: z.boolean().default(false),
   conditional_edges: z
     .object({
       color: z.number().optional(),

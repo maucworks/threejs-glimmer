@@ -70,35 +70,10 @@ export class ModelManager {
    * @param modelSettings - The settings for the model to load.
    */
   private async loadModel(modelSettings: ModelSettingsType): Promise<void> {
-    const model = new Model(this.scene, this.loader, modelSettings.url)
+    const model = new Model(this.viewer, this.loader, modelSettings)
     await model.load()
-
-    // Apply any additional settings (e.g., edges, color)
-    if (modelSettings.color) model.set_color(modelSettings.color)
-    if (modelSettings.conditional_edges) {
-      model.add_conditional_edges(
-        modelSettings.conditional_edges.color ?? 0x000000,
-        modelSettings.conditional_edges.line_width ?? 1,
-        modelSettings.conditional_edges.threshold_angle ?? 1
-      )
-    }
-    if (modelSettings.threshold_edges) {
-      model.add_threshold_edges(
-        modelSettings.threshold_edges.threshold_angle ?? 60,
-        modelSettings.threshold_edges.color ?? 0x000000,
-        modelSettings.threshold_edges.line_width ?? 1
-      )
-    }
-    if (modelSettings.frame_object) {
-      this.viewer.frame_object(
-        model.group,
-        modelSettings.frame_object.fit_offset ?? 1,
-        modelSettings.frame_object.height_offset ?? 0
-      )
-    }
     // Add model to tracking map
     this.models.set(modelSettings.url, model)
-    console.log(`Model loaded: ${modelSettings.url}`)
   }
 
   /**
@@ -129,8 +104,6 @@ export class ModelManager {
         settings.threshold_edges.line_width ?? 1
       )
     }
-
-    console.log(`Model updated: ${settings.url}`)
   }
 
   /**
@@ -142,7 +115,6 @@ export class ModelManager {
     if (model) {
       model.remove()
       this.models.delete(url)
-      console.log(`Model removed: ${url}`)
     }
   }
 }
