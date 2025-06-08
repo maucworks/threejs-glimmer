@@ -6,74 +6,75 @@ import { ModelLoader } from './model_loader'
 import { Viewer } from '../viewer'
 
 export class ModelManager {
-  private scene: THREE.Scene
+  // private scene: THREE.Scene
+  public ready: Promise<void>
   private loader: ModelLoader
   private viewer: Viewer
   private settings: Settings
   private models: Map<string, Model> = new Map() // Map to track loaded models by URL
 
-  constructor(viewer: Viewer) {
+  constructor(viewer: Viewer, settings: Settings) {
     this.viewer = viewer
     this.loader = new ModelLoader()
-    this.scene = viewer.scene
-    this.settings = viewer.settings
+    // this.scene = viewer.scene
+    this.settings = settings
 
     // Listen for settings updates
     this.settings.addEventListener('update', (event) => {
       const updatedSettings = (event as CustomEvent).detail
       if (updatedSettings.models) {
-        this.updateModels(updatedSettings.models)
+        this.update_models(updatedSettings.models)
       }
     })
-    this.loadModels()
+    this.ready = this.init() // Initialize models on construction
   }
 
   /**
    * Load models from the current settings.
    */
-  public async loadModels(): Promise<void> {
+  public async init(): Promise<void> {
+    console.log('Initializing ModelManager...')
     const models = this.settings.get('models')
     console.log('Loading models:', models)
-    await this.updateModels(models)
+    await this.update_models(models)
   }
 
   /**
    * Update models based on the new settings.models array.
    * This will load new models, update existing ones, and dispose of unused models.
-   * @param newModels - The updated array of model settings.
+   * @param new_models - The updated array of model settings.
    */
-  private async updateModels(newModels: ModelSettingsType[]): Promise<void> {
-    const newModelUrls = new Set(newModels.map((m) => m.url))
-    const currentModelUrls = new Set(this.models.keys())
+  private async update_models(new_models: ModelSettingsType[]): Promise<void> {
+    const new_model_url = new Set(new_models.map((m) => m.url))
+    const current_model_urls = new Set(this.models.keys())
 
     // Remove models no longer in the settings
-    for (const url of currentModelUrls) {
-      if (!newModelUrls.has(url)) {
-        this.removeModel(url)
+    for (const url of current_model_urls) {
+      if (!new_model_url.has(url)) {
+        this.remove_model(url)
       }
     }
-
     // Load or update models
-    for (const modelSettings of newModels) {
-      if (!this.models.has(modelSettings.url)) {
+    for (const model_settings of new_models) {
+      if (!this.models.has(model_settings.url)) {
         // Load new model
-        await this.loadModel(modelSettings)
+        await this.load_model(model_settings)
       } else {
         // Update existing model
-        this.updateModel(this.models.get(modelSettings.url)!, modelSettings)
+        this.update_model(this.models.get(model_settings.url)!, model_settings)
       }
     }
   }
 
   /**
    * Load a single model and add it to the scene.
-   * @param modelSettings - The settings for the model to load.
+   * @param model_settings - The settings for the model to load.
    */
-  private async loadModel(modelSettings: ModelSettingsType): Promise<void> {
-    const model = new Model(this.viewer, this.loader, modelSettings)
+  private async load_model(model_settings: ModelSettingsType): Promise<void> {
+    const model = new Model(this.viewer, this.loader, model_settings)
     await model.load()
     // Add model to tracking map
-    this.models.set(modelSettings.url, model)
+    this.models.set(model_settings.url, model)
   }
 
   /**
@@ -81,7 +82,7 @@ export class ModelManager {
    * @param model - The existing model instance.
    * @param settings - The updated settings for the model.
    */
-  private updateModel(model: Model, settings: ModelSettingsType): void {
+  private update_model(model: Model, settings: ModelSettingsType): void {
     // Update color
     if (settings.color) {
       model.set_color(settings.color)
@@ -110,7 +111,7 @@ export class ModelManager {
    * Remove a model by its URL.
    * @param url - The URL of the model to remove.
    */
-  private removeModel(url: string): void {
+  private remove_model(url: string): void {
     const model = this.models.get(url)
     if (model) {
       model.remove()

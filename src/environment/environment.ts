@@ -12,6 +12,8 @@ export class Environment {
   private settings: Settings
   private renderer: THREE.WebGLRenderer
   private scene: THREE.Scene
+  private viewer: Viewer
+  public ready: Promise<void>
   public texture: THREE.Texture | null = null
   public ambient: THREE.AmbientLight | null = null
   public room: RoomEnvironment | null = null
@@ -19,8 +21,9 @@ export class Environment {
   public sky: Sky | null = null
   public Sun: Sun | null = null
 
-  constructor(viewer: Viewer) {
-    this.settings = viewer.settings
+  constructor(viewer: Viewer, settings: Settings) {
+    this.viewer = viewer
+    this.settings = settings
     this.renderer = viewer.renderer
     this.scene = viewer.scene
     // Listen for settings updates
@@ -29,17 +32,17 @@ export class Environment {
       this.update(newSettings.environment)
     })
     // Initial setup
-    this.update(this.settings.get('environment'))
+    this.ready = this.update(this.settings.get('environment'))
   }
 
-  update(environmentSettings: any): void {
-    console.log('Updating environment settings:', environmentSettings)
-    const type = environmentSettings.type
-    const url = environmentSettings.url
+  async update(environment_settings: any): Promise<void> {
+    console.log('Updating environment settings:', environment_settings)
+    const type = environment_settings.type
+    const url = environment_settings.url
 
     if (type === 'hdr' || type === 'ultra') {
       this.clear_environment()
-      this.set_hdr_environment(url, type === 'ultra')
+      await this.set_hdr_environment(url, type === 'ultra')
     } else if (type === 'sky') {
       this.clear_environment()
       this.set_sky_environment()
@@ -85,7 +88,7 @@ export class Environment {
     this.scene.background = new THREE.Color(color)
   }
 
-  set_hdr_environment(url: string, ultra: boolean = false): void {
+  async set_hdr_environment(url: string, ultra: boolean = false): Promise<void> {
     const pmremGenerator = new THREE.PMREMGenerator(this.renderer)
     pmremGenerator.compileEquirectangularShader()
     let loader: RGBELoader | UltraHDRLoader
@@ -106,10 +109,13 @@ export class Environment {
         texture.dispose()
         pmremGenerator.dispose()
         this.settings.dispatchEvent(new CustomEvent('environmentTextureLoaded', { detail: { texture } }))
+
+        return Promise.resolve()
       },
       undefined,
       (error) => {
         console.error('Error loading HDR texture:', error)
+        return Promise.reject(error)
       }
     )
   }

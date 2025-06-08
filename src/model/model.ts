@@ -34,12 +34,18 @@ export class Model {
     this.loader = loader
     this.settings = modelsettings
   }
+
+  /**
+   * Load the model from the settings URL and add it to the scene.
+   * This method will also handle animations, edges, and other settings.
+   */
   async load(): Promise<this> {
     const url = this.settings.url
     const gltf: GLTF = await this.loader.load_gltf(url)
     const animations = gltf.animations as THREE.AnimationClip[]
     // Add the GLTF scene to your group
-    this.group.add(gltf.scene as THREE.Group)
+    this.group = gltf.scene as THREE.Group
+    this.group.name = url
     this.scene.add(this.group)
     // AnimationMixer must target the gltf.scene!
     if (animations && animations.length) {

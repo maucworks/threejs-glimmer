@@ -1,11 +1,10 @@
 import * as THREE from 'three'
-import { Environment, Sun } from '../environment'
 
-import { Settings } from '../settings'
 import type { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls'
+
+import { Settings } from '../settings'
 import type { AnimationCallback } from './types'
-import { ModelManager } from '../model'
 
 /**
  * Structure representing a model loaded into the scene, with optional edge decorations.
@@ -34,10 +33,6 @@ export class Viewer {
   public renderer: THREE.WebGLRenderer
   public controls: OrbitControls
 
-  public model_manager: ModelManager
-  public environment: Environment
-  public sun: Sun | null = null
-
   private container: HTMLElement
   // private pmremGenerator: THREE.PMREMGenerator;
   private _orbit_animation_id?: number
@@ -54,12 +49,11 @@ export class Viewer {
    * @param container The HTML element where the viewer will be rendered.
    * @param options Optional viewer configuration.
    */
-  constructor(container: HTMLElement, options: any = {}) {
+  constructor(container: HTMLElement, settings: Settings) {
     // MAIN
     this.scene = new THREE.Scene()
-    this.settings = Settings.use(options)
+    this.settings = settings
     this.container = container
-
     // RENDERER
     this.renderer = new THREE.WebGLRenderer({ antialias: true })
     this.renderer.setSize(container.clientWidth, container.clientHeight)
@@ -68,11 +62,6 @@ export class Viewer {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping
     this.renderer.outputColorSpace = THREE.SRGBColorSpace
     this.container.appendChild(this.renderer.domElement)
-
-    this.environment = new Environment(this)
-    this.sun = new Sun(this)
-    this.model_manager = new ModelManager(this)
-
     // CAMERA
     const aspect = container.clientWidth / container.clientHeight
     this.camera = new THREE.PerspectiveCamera(75, aspect, 0.1, 1000)
@@ -88,6 +77,12 @@ export class Viewer {
     this.animate()
 
     console.log('Viewer: Initializing...')
+
+    // order is important, Sun creates an eventlistener for environment texture loaded and waits for model_manager to be ready
+
+    // this.environment = new Environment(this, this.settings) // Needs to be created before sun
+    // this.model_manager = new ModelManager(this, this.settings) // Needs to be created before environment and sun
+    // this.sun = new Sun(this, this.settings, this.environment)
   }
 
   /*

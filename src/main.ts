@@ -1,13 +1,27 @@
 import './style/main.scss'
-import { Viewer } from './viewer/viewer'
+import { Glimmer } from './glimmer'
 // import * as THREE from "three";
 
 async function main() {
   const container = document.getElementById('app')!
-  const viewer = new Viewer(container, {
+  const glimmer = new Glimmer(container, {
     environment: {
+      // type: 'sky',
+
+      // type: 'room',
+
       type: 'hdr',
-      url: '/assets/hdr/spot1Lux.hdr',
+      // url: '/assets/hdr/blouberg_sunrise_2_1k.hdr',
+      // url: '/assets/hdr/golden_gate_hills_1k.hdr',
+      // url: '/assets/hdr/lobe.hdr',
+      // url: '/assets/hdr/quarry_01_1k.hdr',
+      // url: '/assets/hdr/royal_esplanade_1k.hdr',
+      url: '/assets/hdr/san_giuseppe_bridge_2k.hdr',
+      // url: '/assets/hdr/spot1Lux.hdr',
+      // url: '/assets/hdr/spruit_sunrise_1k.hdr',
+      // url: '/assets/hdr/venice_sunset_1k.hdr',
+      // url: '/assets/hdr/blouberg_sunrise_2_1k.hdr',
+      // url: '/assets/hdr/spot1Lux.hdr',
       sun: {
         color: 0xffffff,
         intensity: 10,
@@ -22,6 +36,7 @@ async function main() {
       // },
       {
         url: '/assets/models/zwaluw_site.glb',
+        shadow: true,
       },
       {
         conditional_edges: { color: 0x000000, line_width: 2, threshold_angle: 1 },

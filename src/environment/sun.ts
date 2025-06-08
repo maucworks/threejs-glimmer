@@ -4,28 +4,29 @@ import { Settings } from '../settings'
 import { get_max_dim } from '../utils'
 import { SunSettingsType } from '../settings/schema'
 import { Environment } from './environment'
+import { ModelManager } from '../model'
 
 export class Sun {
   private viewer: any
   private scene: THREE.Scene
   private settings: Settings
   private sun_settings: SunSettingsType
+  private model_manager: ModelManager
   public sun: THREE.DirectionalLight | null = null
-  private environment: Environment | null = null
+  private environment: Environment
 
-  constructor(viewer: Viewer) {
+  constructor(viewer: Viewer, settings: Settings, environment: Environment, model_manager: ModelManager) {
     this.viewer = viewer
     this.scene = viewer.scene
-    this.settings = viewer.settings
-    this.environment = viewer.environment
+    this.settings = settings
+    this.environment = environment
+    this.model_manager = model_manager
     this.sun_settings = this.settings.get('environment').sun
-
     this.settings.addEventListener('update', (event: Event) => {
       const newSettings = (event as CustomEvent).detail
       this.sun_settings = newSettings.environment.sun
       this.update()
     })
-
     this.settings.addEventListener('environmentTextureLoaded', (event: Event) => {
       const texture = (event as CustomEvent).detail.texture
       this.environment!.texture = texture
@@ -36,9 +37,9 @@ export class Sun {
         this.update()
       }
     })
-
-    this.update(this.settings.get('environment'))
+    this.update()
   }
+
   update(): void {
     if (!this.sun_settings) {
       // If sun settings are not provided, remove the sun
@@ -48,7 +49,13 @@ export class Sun {
       }
       return
     }
-    this.sun_create() // Recreate the sun with updated settings
+    // In the Sun constructor or ModelManager event:
+    this.model_manager.ready.then(() => {
+      const pos = this._infer_sun_position_from_env_map()
+      console.log('Inferred Sun position from env map:', pos)
+      this.sun_settings.position = [pos.x, pos.y, pos.z]
+      this.sun_create() // Or, just sun_fit_shadow() if sun is already created
+    })
   }
 
   sun_fit_object(fit_object: THREE.Object3D = this.scene) {
@@ -60,21 +67,27 @@ export class Sun {
     }
   }
 
-  sun_fit_shadow() {
+  sun_fit_shadow(): void {
     const fit_object = new THREE.Object3D()
-    if (!this.viewer.model_manager) {
+    if (!this.model_manager) {
       console.warn('No model manager found.')
       return
     }
-    for (const m of this.viewer.model_manager.models.values()) {
-      console.log('Fitting shadow to object:', m.settings)
+    for (const m of this.model_manager.models.values()) {
+      // console.log('Fitting shadow to model object:', m)
       if (m.settings.shadow) {
-        console.log('Fitting shadow to object:', m)
-        fit_object.add(m.object)
+        // console.log('This object has shadow, adding object to fit_object:', m)
+        fit_object.add(m.group.clone()) // Clone to avoid modifying original model
       }
     }
-    console.log('Fitting shadow to object:', fit_object)
+    if (fit_object.children.length === 0) {
+      console.warn('No models with shadows found to fit shadow map.')
+      // return
+    }
+    console.log('Models in fit_object:', fit_object)
     const max_dim = get_max_dim(fit_object)
+    // console.log('Max dimension for shadow fit:', max_dim)
+
     // Calculate and set shadow map size
     const baseResolution = 512
     const scaleFactor = Math.ceil(max_dim / 100) // Adjust divisor for sensitivity
@@ -101,6 +114,7 @@ export class Sun {
       console.log(`Recreated sun with shadow map size: ${mapSize}x${mapSize}`)
     }
   }
+
   sun_create(): void {
     // Remove the existing sun from the scene (if it exists)
     if (this.sun) {
@@ -133,7 +147,6 @@ export class Sun {
       console.warn('No environment map available.')
       return new THREE.Vector3(0, 1, 0).normalize() // Default fallback direction
     }
-
     if (!this.environment.texture || !this.environment.texture.image) {
       console.warn('No environment map texture found.')
       return new THREE.Vector3(0, 1, 0).normalize() // Default fallback direction
@@ -142,18 +155,14 @@ export class Sun {
     const width = texture.image.width
     const height = texture.image.height
     const data = texture.image.data // Float32Array with RGBE format
-
     let maxLuminance = 0
     const brightestPixels: { x: number; y: number }[] = []
-
     // Iterate through all pixels to find the brightest ones
     for (let i = 0; i < data.length; i += 4) {
       const r = data[i]
       const g = data[i + 1]
       const b = data[i + 2]
-
       const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
-
       if (luminance > maxLuminance) {
         maxLuminance = luminance
         brightestPixels.length = 0 // Clear the array as we found a new max
@@ -170,7 +179,6 @@ export class Sun {
         })
       }
     }
-
     // Average the positions of all brightest pixels
     let avgX = 0
     let avgY = 0
@@ -180,12 +188,10 @@ export class Sun {
     })
     avgX /= brightestPixels.length
     avgY /= brightestPixels.length
-
     // Convert average pixel coordinates to spherical coordinates
     let phi = (avgX / width) * 2 * Math.PI // longitude [0, 2π]
     phi = (phi + Math.PI) % (2 * Math.PI)
     const theta = (avgY / height) * Math.PI // latitude [0, π]
-
     // Convert spherical to Cartesian coordinates
     // No need to invert because this is the position on the unit sphere
     const position = new THREE.Vector3(
@@ -193,9 +199,7 @@ export class Sun {
       Math.cos(theta), // y (up)
       Math.sin(theta) * Math.sin(phi) // z
     )
-
     position.normalize() // Ensure the vector is a unit vector
-
     return position.multiplyScalar(100) // Scale to a reasonable distance
   }
 }
