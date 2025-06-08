@@ -8,10 +8,10 @@ import { Viewer } from '../viewer'
 export class ModelManager {
   // private scene: THREE.Scene
   public ready: Promise<void>
+  public models: Map<string, Model> = new Map() // Map to track loaded models by URL
   private loader: ModelLoader
   private viewer: Viewer
   private settings: Settings
-  private models: Map<string, Model> = new Map() // Map to track loaded models by URL
 
   constructor(viewer: Viewer, settings: Settings) {
     this.viewer = viewer

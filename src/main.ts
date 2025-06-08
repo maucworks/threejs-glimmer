@@ -28,6 +28,7 @@ async function main() {
         position: [10, 10, 10],
         shadow: true,
       },
+      transparent: false,
     },
     models: [
       // {
