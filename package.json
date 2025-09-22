@@ -11,7 +11,10 @@
   },
   "sideEffects": false,
   "files": [
-    "dist",
+    "dist/*.d.ts",
+    "dist/**/*.d.ts",
+    "dist/vite/glimmer.mjs",
+    "dist/vite/glimmer.umd.js",
     "LICENSE",
     "README.md"
   ],
@@ -33,13 +36,13 @@
   ],
   "author": "Glimmer Contributors",
   "license": "MIT",
-  "homepage": "https://github.com/sanderboer/glimmer#readme",
+  "homepage": "https://gitlab.mauc.nl/mauc/glimmer#readme",
   "repository": {
     "type": "git",
-    "url": "https://github.com/sanderboer/glimmer.git"
+    "url": "https://gitlab.mauc.nl/mauc/glimmer.git"
   },
   "bugs": {
-    "url": "https://github.com/sanderboer/glimmer/issues"
+    "url": "https://gitlab.mauc.nl/mauc/glimmer/-/issues"
   },
   "dependencies": {
     "three": "^0.175.0",
