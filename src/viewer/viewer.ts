@@ -4,7 +4,8 @@ import type { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls'
 
 import { Settings } from '../settings'
-import type { AnimationCallback } from './types'
+export type AnimationCallback = (delta: number) => void
+import { log } from '../utils/log'
 
 /**
  * Structure representing a model loaded into the scene, with optional edge decorations.
@@ -39,6 +40,7 @@ export class Viewer {
   private _orbit_restart_timeout_id?: number
   private _orbit_duration_seconds: number = 45 // Default: 5 seconds per revolution
   private _orbit_clockwise: boolean = true
+  private _resize_handler = () => this.onWindowResize()
   // animation mixers for loaded models
   private clock = new THREE.Clock()
   private animation_callbacks: Set<AnimationCallback> = new Set()
@@ -72,11 +74,11 @@ export class Viewer {
     // Setup camera orbit animation user interaction
     this._setup_orbit_animation_user_override()
     // Handle window resizing
-    window.addEventListener('resize', () => this.onWindowResize())
-    // Start main render loonp
+    window.addEventListener('resize', this._resize_handler)
+    // Start main render loop
     this.animate()
 
-    console.log('Viewer: Initializing...')
+    log.info('Viewer: Initializing...')
 
     // order is important, Sun creates an eventlistener for environment texture loaded and waits for model_manager to be ready
 
@@ -135,21 +137,39 @@ export class Viewer {
    * Also ensures LineSegments2 materials have the correct resolution each frame.
    * @private
    */
+  private _resolution_materials: Set<any> = new Set()
+
+  public register_resolution_material(mat: any) {
+    if (mat && (mat.resolution || (mat.uniforms && mat.uniforms.resolution))) {
+      this._resolution_materials.add(mat)
+    }
+  }
+
+  public unregister_resolution_material(mat: any) {
+    this._resolution_materials.delete(mat)
+  }
+
   public animate = () => {
     requestAnimationFrame(this.animate)
     const delta = this.clock.getDelta()
     this.update_animation_mixers(delta)
     this.execute_animation_callbacks(delta)
-    // Update any LineSegments2 material resolution
-    this.scene.traverse((obj) => {
-      if ('material' in obj) {
-        const mat: any = (obj as any).material
-        if (mat && mat.resolution) {
+    // Update tracked resolution-aware materials
+    for (const mat of this._resolution_materials) {
+      try {
+        if (mat.resolution) {
           this.renderer.getSize(mat.resolution)
           mat.resolution.multiplyScalar(window.devicePixelRatio)
+        } else if (mat.uniforms && mat.uniforms.resolution && mat.uniforms.resolution.value) {
+          const v = mat.uniforms.resolution.value
+          this.renderer.getSize(v)
+          v.multiplyScalar(window.devicePixelRatio)
         }
+      } catch (e) {
+        // Ignore errors from disposed materials; remove from set
+        this._resolution_materials.delete(mat)
       }
-    })
+    }
 
     this.controls.update()
     this.renderer.render(this.scene, this.camera)
@@ -304,5 +324,22 @@ export class Viewer {
     this.controls.addEventListener('end', () => {
       this.schedule_camera_orbit_restart()
     })
+  }
+
+  public dispose(): void {
+    this.stop_camera_orbit_animation()
+    window.removeEventListener('resize', this._resize_handler)
+    // cancel main RAF by not requesting further frames; cannot easily cancel last requestAnimationFrame without id, so flag not needed
+    // dispose mixers
+    this.animation_mixers.clear()
+    this.animation_callbacks.clear()
+    // dispose renderer
+    this.renderer.dispose()
+    // remove canvas
+    if (this.renderer.domElement && this.renderer.domElement.parentElement) {
+      this.renderer.domElement.parentElement.removeChild(this.renderer.domElement)
+    }
+    // clear tracked materials
+    this._resolution_materials.clear()
   }
 }

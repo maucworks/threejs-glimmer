@@ -40,58 +40,73 @@ export class Model {
    * This method will also handle animations, edges, and other settings.
    */
   async load(): Promise<this> {
-    const url = this.settings.url
-    const gltf: GLTF = await this.loader.load_gltf(url)
-    const animations = gltf.animations as THREE.AnimationClip[]
-    // Add the GLTF scene to your group
-    this.group = gltf.scene as THREE.Group
-    this.group.name = url
-    this.scene.add(this.group)
-    // AnimationMixer must target the gltf.scene!
-    if (animations && animations.length) {
-      const mixer = new THREE.AnimationMixer(gltf.scene)
-      // this.mixers.push(mixer)
-      for (const clip of animations) {
-        mixer.clipAction(clip).play()
+    try {
+      const url = this.settings.url
+      
+      if (!url || typeof url !== 'string' || url.trim() === '') {
+        throw new Error('Invalid model URL: URL must be a non-empty string')
       }
-      // Register the mixer with the viewer
-      this.viewer.register_animation_mixer(mixer)
-    }
 
-    // Apply any additional settings (e.g., edges, color)
-    if (this.settings.color) this.set_color(this.settings.color)
-    if (this.settings.conditional_edges) {
-      this.add_conditional_edges(
-        this.settings.conditional_edges.color ?? 0x000000,
-        this.settings.conditional_edges.line_width ?? 1,
-        this.settings.conditional_edges.threshold_angle ?? 1
-      )
-    }
-    if (this.settings.threshold_edges) {
-      this.add_threshold_edges(
-        this.settings.threshold_edges.threshold_angle ?? 60,
-        this.settings.threshold_edges.color ?? 0x000000,
-        this.settings.threshold_edges.line_width ?? 1
-      )
-    }
-    if (this.settings.frame_object) {
-      this.viewer.frame_object(
-        this.group,
-        this.settings.frame_object.fit_offset ?? 1,
-        this.settings.frame_object.height_offset ?? 0
-      )
-    }
-
-    // Set shadows on all meshes in the loaded scene
-    gltf.scene.traverse((c) => {
-      if ((c as THREE.Mesh).isMesh) {
-        const mesh = c as THREE.Mesh
-        mesh.castShadow = true
-        mesh.receiveShadow = true
+      const gltf: GLTF = await this.loader.load_gltf(url)
+      
+      if (!gltf || !gltf.scene) {
+        throw new Error('Invalid GLTF data: no scene found')
       }
-    })
 
-    return this
+      const animations = gltf.animations as THREE.AnimationClip[]
+      // Add the GLTF scene to your group
+      this.group = gltf.scene as THREE.Group
+      this.group.name = url
+      this.scene.add(this.group)
+      // AnimationMixer must target the gltf.scene!
+      if (animations && animations.length) {
+        const mixer = new THREE.AnimationMixer(gltf.scene)
+        // this.mixers.push(mixer)
+        for (const clip of animations) {
+          mixer.clipAction(clip).play()
+        }
+        // Register the mixer with the viewer
+        this.viewer.register_animation_mixer(mixer)
+      }
+
+      // Apply any additional settings (e.g., edges, color)
+      if (this.settings.color) this.set_color(this.settings.color)
+      if (this.settings.conditional_edges) {
+        this.add_conditional_edges(
+          this.settings.conditional_edges.color ?? 0x000000,
+          this.settings.conditional_edges.line_width ?? 1,
+          this.settings.conditional_edges.threshold_angle ?? 1
+        )
+      }
+      if (this.settings.threshold_edges) {
+        this.add_threshold_edges(
+          this.settings.threshold_edges.threshold_angle ?? 60,
+          this.settings.threshold_edges.color ?? 0x000000,
+          this.settings.threshold_edges.line_width ?? 1
+        )
+      }
+      if (this.settings.frame_object) {
+        this.viewer.frame_object(
+          this.group,
+          this.settings.frame_object.fit_offset ?? 1,
+          this.settings.frame_object.height_offset ?? 0
+        )
+      }
+
+      // Set shadows on all meshes in the loaded scene
+      gltf.scene.traverse((c) => {
+        if ((c as THREE.Mesh).isMesh) {
+          const mesh = c as THREE.Mesh
+          mesh.castShadow = true
+          mesh.receiveShadow = true
+        }
+      })
+
+      return this
+    } catch (error) {
+      this.scene.remove(this.group)
+      throw new Error(`Failed to load model: ${error instanceof Error ? error.message : error}`)
+    }
   }
 
   add_threshold_edges(angle_degrees: number = 60, color: number = 0x000000, line_width: number = 1): void {
@@ -205,6 +220,14 @@ export class Model {
     // Remove from scene
     this.scene.remove(this.group)
 
+    // Proactively unregister resolution materials for edge decorations
+    this.group.traverse((obj) => {
+      const mat: any = (obj as any).material
+      if (mat) {
+        ;(this.viewer as any).unregister_resolution_material?.(mat)
+      }
+    })
+
     // Dispose all meshes in the main group
     this._dispose_group(this.group)
 
@@ -313,6 +336,7 @@ export class Model {
         color: color,
         linewidth,
       })
+      ;(this.viewer as any).register_resolution_material?.(mat)
       const lines = new LineSegments2(lsGeom, mat)
       // lines.position.copy(mesh.position);
       // lines.rotation.copy(mesh.rotation);
@@ -340,11 +364,11 @@ export class Model {
     mesh: THREE.Mesh,
     color: THREE.Color | string | number,
     linewidth = 1,
-    tresholdAngle = 2
+    thresholdAngle = 2
   ): THREE.Object3D {
     const group = new THREE.Group()
 
-    const condGeo = new ConditionalEdgesGeometry(mesh.geometry, tresholdAngle)
+    const condGeo = new ConditionalEdgesGeometry(mesh.geometry, thresholdAngle)
 
     // Thick line: uses custom geometry and material for fat line support
     // Type assertions are necessary due to custom class signatures
@@ -356,6 +380,7 @@ export class Model {
       linewidth,
     })
     // LineSegments2 expects a LineMaterial, so we cast our custom material accordingly.
+    ;(this.viewer as any).register_resolution_material?.(thickMat)
     const thick = new LineSegments2(thickGeom, thickMat as unknown as LineMaterial)
 
     group.add(thick)
@@ -366,14 +391,18 @@ export class Model {
   private _generate_conditional_thin_edges(
     mesh: THREE.Mesh,
     color: THREE.Color | string | number,
-    tresholdAngle = 2
+    thresholdAngle = 2
   ): THREE.Object3D {
     const group = new THREE.Group()
-    const condGeo = new ConditionalEdgesGeometry(mesh.geometry, tresholdAngle)
+    const condGeo = new ConditionalEdgesGeometry(mesh.geometry, thresholdAngle)
     const condMat = new THREE.ShaderMaterial(ConditionalEdgesShader)
     condMat.uniforms.diffuse.value.set(color as any)
     const thin = new THREE.LineSegments(condGeo, condMat)
     group.add(thin)
     return group
+  }
+
+  public dispose(): void {
+    this.remove()
   }
 }

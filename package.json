@@ -1,8 +1,9 @@
 {
   "name": "@mauc/glimmer",
-  "version": "1.0.7",
-  "description": "A 3D viewer library.",
-  "main": "dist/index.js",
+  "version": "1.0.8",
+  "description": "A lightweight, interactive 3D model viewer for web applications built with Three.js",
+  "main": "dist/vite/glimmer.umd.js",
+  "module": "dist/vite/glimmer.mjs",
   "types": "dist/index.d.ts",
   "exports": {
     "import": "./dist/vite/glimmer.mjs",
@@ -10,15 +11,36 @@
   },
   "sideEffects": false,
   "files": [
-    "dist"
+    "dist",
+    "LICENSE",
+    "README.md"
   ],
   "scripts": {
     "dev": "vite",
-    "build": "npx tsc --declaration --emitDeclarationOnly && vite build"
+    "build": "npx tsc --declaration --emitDeclarationOnly && vite build",
+    "test": "vitest",
+    "test:run": "vitest run"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "keywords": [
+    "3d",
+    "viewer",
+    "threejs",
+    "webgl",
+    "gltf",
+    "3d-models",
+    "interactive",
+    "visualization"
+  ],
+  "author": "Glimmer Contributors",
+  "license": "MIT",
+  "homepage": "https://github.com/sanderboer/glimmer#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sanderboer/glimmer.git"
+  },
+  "bugs": {
+    "url": "https://github.com/sanderboer/glimmer/issues"
+  },
   "dependencies": {
     "three": "^0.175.0",
     "uuid": "^11.1.0",
@@ -28,8 +50,10 @@
     "@types/dat.gui": "^0.7.13",
     "@types/three": "^0.175.0",
     "dat.gui": "^0.7.9",
+    "jsdom": "^27.0.0",
     "sass": "^1.86.3",
     "typescript": "^5.8.3",
-    "vite": "^6.3.2"
+    "vite": "^6.3.2",
+    "vitest": "^2.1.8"
   }
 }

@@ -4,6 +4,7 @@ import { Settings } from '../settings'
 import type { ModelSettingsType } from '../settings/schema'
 import { ModelLoader } from './model_loader'
 import { Viewer } from '../viewer'
+import { log } from '../utils/log'
 
 export class ModelManager {
   // private scene: THREE.Scene
@@ -33,9 +34,9 @@ export class ModelManager {
    * Load models from the current settings.
    */
   public async init(): Promise<void> {
-    console.log('Initializing ModelManager...')
+    log.info('Initializing ModelManager...')
     const models = this.settings.get('models')
-    console.log('Loading models:', models)
+    log.info('Loading models:', models)
     await this.update_models(models)
   }
 
@@ -45,24 +46,29 @@ export class ModelManager {
    * @param new_models - The updated array of model settings.
    */
   private async update_models(new_models: ModelSettingsType[]): Promise<void> {
-    const new_model_url = new Set(new_models.map((m) => m.url))
-    const current_model_urls = new Set(this.models.keys())
+    try {
+      const new_model_url = new Set(new_models.map((m) => m.url))
+      const current_model_urls = new Set(this.models.keys())
 
-    // Remove models no longer in the settings
-    for (const url of current_model_urls) {
-      if (!new_model_url.has(url)) {
-        this.remove_model(url)
+      // Remove models no longer in the settings
+      for (const url of current_model_urls) {
+        if (!new_model_url.has(url)) {
+          this.remove_model(url)
+        }
       }
-    }
-    // Load or update models
-    for (const model_settings of new_models) {
-      if (!this.models.has(model_settings.url)) {
-        // Load new model
-        await this.load_model(model_settings)
-      } else {
-        // Update existing model
-        this.update_model(this.models.get(model_settings.url)!, model_settings)
+      // Load or update models
+      for (const model_settings of new_models) {
+        if (!this.models.has(model_settings.url)) {
+          // Load new model
+          await this.load_model(model_settings)
+        } else {
+          // Update existing model
+          this.update_model(this.models.get(model_settings.url)!, model_settings)
+        }
       }
+    } catch (error) {
+      log.error('Error updating models:', error)
+      throw new Error(`Failed to update models: ${error instanceof Error ? error.message : error}`)
     }
   }
 
@@ -71,10 +77,15 @@ export class ModelManager {
    * @param model_settings - The settings for the model to load.
    */
   private async load_model(model_settings: ModelSettingsType): Promise<void> {
-    const model = new Model(this.viewer, this.loader, model_settings)
-    await model.load()
-    // Add model to tracking map
-    this.models.set(model_settings.url, model)
+    try {
+      const model = new Model(this.viewer, this.loader, model_settings)
+      await model.load()
+      // Add model to tracking map
+      this.models.set(model_settings.url, model)
+    } catch (error) {
+      log.error(`Failed to load model from ${model_settings.url}:`, error)
+      throw new Error(`Failed to load model from ${model_settings.url}: ${error instanceof Error ? error.message : error}`)
+    }
   }
 
   /**
@@ -117,5 +128,18 @@ export class ModelManager {
       model.remove()
       this.models.delete(url)
     }
+  }
+
+  public dispose(): void {
+    for (const model of this.models.values()) {
+      try {
+        if (model && typeof model.remove === 'function') {
+          model.remove()
+        }
+      } catch (error) {
+        log.error('Error disposing model:', error)
+      }
+    }
+    this.models.clear()
   }
 }

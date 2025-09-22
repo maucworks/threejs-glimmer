@@ -5,12 +5,14 @@ import { get_max_dim } from '../utils'
 import { SunSettingsType } from '../settings/schema'
 import { Environment } from './environment'
 import { ModelManager } from '../model'
+import { log } from '../utils/log'
+import { SHADOW_BASE_RESOLUTION, SHADOW_SCALE_DIVISOR, SHADOW_CAMERA_PADDING, SHADOW_BIAS, SHADOW_RADIUS, SHADOW_BLUR_SAMPLES } from '../utils/constants'
 
 export class Sun {
   private viewer: any
   private scene: THREE.Scene
   private settings: Settings
-  private sun_settings: SunSettingsType
+  private sun_settings: SunSettingsType | undefined | undefined
   private model_manager: ModelManager
   public sun: THREE.DirectionalLight | null = null
   private environment: Environment
@@ -30,9 +32,9 @@ export class Sun {
     this.settings.addEventListener('environmentTextureLoaded', (event: Event) => {
       const texture = (event as CustomEvent).detail.texture
       this.environment!.texture = texture
-      if (this.sun) {
+      if (this.sun && this.sun_settings) {
         const pos = this._infer_sun_position_from_env_map()
-        console.log('Texture loaded event call; inferred Sun position from env map:', pos)
+        log.debug('Texture loaded event call; inferred Sun position from env map:', pos)
         this.sun_settings.position = [pos.x, pos.y, pos.z]
         this.update()
       }
@@ -51,10 +53,12 @@ export class Sun {
     }
     // In the Sun constructor or ModelManager event:
     this.model_manager.ready.then(() => {
-      const pos = this._infer_sun_position_from_env_map()
-      console.log('Inferred Sun position from env map:', pos)
-      this.sun_settings.position = [pos.x, pos.y, pos.z]
-      this.sun_create() // Or, just sun_fit_shadow() if sun is already created
+      if (this.sun_settings) {
+        const pos = this._infer_sun_position_from_env_map()
+        log.debug('Inferred Sun position from env map:', pos)
+        this.sun_settings.position = [pos.x, pos.y, pos.z]
+        this.sun_create() // Or, just sun_fit_shadow() if sun is already created
+      }
     })
   }
 
@@ -70,7 +74,7 @@ export class Sun {
   sun_fit_shadow(): void {
     const fit_object = new THREE.Object3D()
     if (!this.model_manager) {
-      console.warn('No model manager found.')
+      log.warn('No model manager found.')
       return
     }
     for (const m of this.model_manager.models.values()) {
@@ -81,26 +85,26 @@ export class Sun {
       }
     }
     if (fit_object.children.length === 0) {
-      console.warn('No models with shadows found to fit shadow map.')
+      log.warn('No models with shadows found to fit shadow map.')
       // return
     }
-    console.log('Models in fit_object:', fit_object)
+    log.debug('Models in fit_object:', fit_object)
     const max_dim = get_max_dim(fit_object)
     // console.log('Max dimension for shadow fit:', max_dim)
 
     // Calculate and set shadow map size
-    const baseResolution = 512
-    const scaleFactor = Math.ceil(max_dim / 100) // Adjust divisor for sensitivity
+    const baseResolution = SHADOW_BASE_RESOLUTION
+    const scaleFactor = Math.ceil(max_dim / SHADOW_SCALE_DIVISOR) // Adjust divisor for sensitivity
     const mapSize = Math.min(
       Math.pow(2, Math.ceil(Math.log2(baseResolution * scaleFactor))),
       this.viewer.renderer.capabilities.maxTextureSize // Ensure it's within the device limit
     )
-    console.log('Shadow map size:', mapSize)
+    log.debug('Shadow map size:', mapSize)
     if (this.sun) {
       this.sun.shadow.mapSize.width = mapSize
       this.sun.shadow.mapSize.height = mapSize
       // Configure shadow camera frustum
-      const padding = 30 // Extra padding for coverage
+      const padding = SHADOW_CAMERA_PADDING // Extra padding for coverage
       this.sun.shadow.camera.left = -(max_dim / 2 + padding)
       this.sun.shadow.camera.right = max_dim / 2 + padding
       this.sun.shadow.camera.top = max_dim / 2 + padding
@@ -108,14 +112,16 @@ export class Sun {
       this.sun.shadow.camera.near = 0.1
       this.sun.shadow.camera.far = max_dim * 2 // Extend far enough to cover the scene
       // Configure shadow bias and other shadow settings
-      this.sun.shadow.bias = -0.001 // Adjust to avoid shadow acne
-      this.sun.shadow.radius = 3
-      this.sun.shadow.blurSamples = 16 // For VSMShadowMap only
-      console.log(`Recreated sun with shadow map size: ${mapSize}x${mapSize}`)
+      this.sun.shadow.bias = SHADOW_BIAS // Adjust to avoid shadow acne
+      this.sun.shadow.radius = SHADOW_RADIUS
+      this.sun.shadow.blurSamples = SHADOW_BLUR_SAMPLES // For VSMShadowMap only
+      log.info(`Recreated sun with shadow map size: ${mapSize}x${mapSize}`)
     }
   }
 
   sun_create(): void {
+    if (!this.sun_settings) return
+    
     // Remove the existing sun from the scene (if it exists)
     if (this.sun) {
       this.scene.remove(this.sun)
@@ -144,11 +150,11 @@ export class Sun {
     // return new THREE.Vector3(0, 1, 0).normalize(); // Default fallback direction
     // }
     if (!this.environment) {
-      console.warn('No environment map available.')
+       log.warn('No environment map available.')
       return new THREE.Vector3(0, 1, 0).normalize() // Default fallback direction
     }
     if (!this.environment.texture || !this.environment.texture.image) {
-      console.warn('No environment map texture found.')
+       log.warn('No environment map texture found.')
       return new THREE.Vector3(0, 1, 0).normalize() // Default fallback direction
     }
     const texture = this.environment.texture as THREE.Texture
@@ -201,5 +207,13 @@ export class Sun {
     )
     position.normalize() // Ensure the vector is a unit vector
     return position.multiplyScalar(100) // Scale to a reasonable distance
+  }
+
+  public dispose(): void {
+    if (this.sun) {
+      this.scene.remove(this.sun)
+      this.sun.dispose?.()
+      this.sun = null
+    }
   }
 }

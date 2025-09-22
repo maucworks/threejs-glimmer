@@ -1,6 +1,6 @@
 // import * as THREE from 'three'
-import { SettingsSchema } from './schema'
-import type { SettingsType } from './types'
+import { SettingsSchema, type SettingsType } from './schema'
+import { log } from '../utils/log'
 
 /**
  * Settings singleton with event-based updates.
@@ -11,54 +11,29 @@ export class Settings extends EventTarget {
   private settings: SettingsType
 
   private constructor(initial_settings: Partial<SettingsType>) {
-    console.log('Creating Settings instance', initial_settings)
-    super() // Initialize EventTarget
+    super()
 
     try {
-      // Extract the schema's default values
       const defaults = SettingsSchema.parse({})
 
-      // Manually merge defaults with initial_settings
       const merged_settings = {
-        ...defaults, // Start with the schema defaults
-        ...initial_settings, // Override with user-provided settings
+        ...defaults,
+        ...initial_settings,
         environment: {
-          ...defaults.environment, // Ensure nested defaults are preserved
-          ...(initial_settings.environment || {}), // Merge environment settings
+          ...defaults.environment,
+          ...(initial_settings.environment || {}),
         },
-        models: initial_settings.models || defaults.models, // Use models or default to empty array
+        models: initial_settings.models || defaults.models,
       }
-      console.log('Merged settings:', merged_settings)
-      // Validate the merged settings
+      
       this.settings = SettingsSchema.parse(merged_settings)
 
-      console.log('Settings initialized:', this.settings)
+      log.info('Settings initialized:', this.settings)
     } catch (error) {
-      console.error('Error initializing settings:', error)
-      throw error // Re-throw for visibility
+      log.error('Error initializing settings:', error)
+      throw error
     }
-    console.log('Settings initialized:', this.settings)
   }
-
-  // private constructor(initial_settings: Partial<SettingsType>) {
-  //   super() // Initialize EventTarget
-
-  //   try {
-  //     // Merge initial settings with defaults from SettingsSchema
-  //     const merged_settings = {
-  //       ...SettingsSchema.parse({}), // Extract defaults
-  //       ...initial_settings, // Merge user-supplied settings
-  //     }
-
-  //     // Validate merged settings
-  //     this.settings = SettingsSchema.parse(merged_settings)
-
-  //     console.log('Settings initialized:', this.settings)
-  //   } catch (error) {
-  //     console.error('Error initializing settings:', error)
-  //     throw error // Re-throw the error after logging
-  //   }
-  // }
 
   // Singleton access
   public static use(initial_settings: Partial<SettingsType> = {}): Settings {
@@ -83,7 +58,7 @@ export class Settings extends EventTarget {
     })
 
     this.settings = updated_settings
-    console.log('Settings updated:', this.settings)
+    log.info('Settings updated:', this.settings)
 
     // Dispatch an update event
     const event = new CustomEvent('update', { detail: this.settings })
@@ -99,7 +74,7 @@ export class Settings extends EventTarget {
       const parsed = JSON.parse(json)
       this.update(parsed)
     } catch (error) {
-      console.error('Failed to import settings:', error)
+      log.error('Failed to import settings:', error)
     }
   }
 
@@ -111,9 +86,9 @@ export class Settings extends EventTarget {
       }
       const json = await response.json()
       this.update(json)
-      console.log('Settings loaded successfully from URL:', url)
+      log.info('Settings loaded successfully from URL:', url)
     } catch (error) {
-      console.error('Error loading settings from URL:', error)
+      log.error('Error loading settings from URL:', error)
     }
   }
 }

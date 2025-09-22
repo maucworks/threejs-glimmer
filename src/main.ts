@@ -52,6 +52,9 @@ async function main() {
       },
     ],
   })
+
+  // Initialize the glimmer instance
+  await glimmer.initialize()
 }
 
 main().catch(console.error)

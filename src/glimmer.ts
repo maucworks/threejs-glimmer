@@ -24,8 +24,8 @@ export class Glimmer {
     this.settings.addEventListener('update', (event) => {
       const detail = (event as CustomEvent).detail
       this.environment.update(detail.environment)
-      // this.sun.update(detail.environment.sun)
-      // this.modelManager.update(detail.models)
+      // Sun handles its own updates via settings listener
+      // ModelManager handles its own updates via settings listener
     })
   }
 
@@ -35,6 +35,13 @@ export class Glimmer {
     // 2. Load models
     await this.model_manager.ready
     // 3. Only now, Sun can fit to scene
-    await this.sun.update()
+    this.sun.update()
+  }
+
+  public dispose(): void {
+    this.sun?.dispose()
+    this.environment?.dispose()
+    this.model_manager?.dispose()
+    this.viewer?.dispose()
   }
 }

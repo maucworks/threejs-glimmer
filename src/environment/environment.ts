@@ -7,6 +7,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 
 import { Settings } from '../settings'
 import { Viewer } from '../viewer'
+import { log } from '../utils/log'
 
 export class Environment {
   private settings: Settings
@@ -35,25 +36,32 @@ export class Environment {
     this.ready = this.update(this.settings.get('environment'))
   }
 
-  async update(environment_settings: any): Promise<void> {
-    console.log('Updating environment settings:', environment_settings)
-    const type = environment_settings.type
-    const url = environment_settings.url
+  async update(environment_settings: { type: string; url?: string }): Promise<void> {
+    log.info('Updating environment settings:', environment_settings)
+    const { type, url } = environment_settings
 
-    if (type === 'hdr' || type === 'ultra') {
-      this.clear_environment()
-      await this.set_hdr_environment(url, type === 'ultra')
-    } else if (type === 'sky') {
-      this.clear_environment()
-      this.set_sky_environment()
-    } else if (type === 'room') {
-      this.clear_environment()
-      this.set_room_environment()
-    } else if (type === 'none') {
+    try {
+      if (type === 'hdr' || type === 'ultra') {
+        this.clear_environment()
+        if (!url) return
+        await this.set_hdr_environment(url, type === 'ultra')
+      } else if (type === 'sky') {
+        this.clear_environment()
+        this.set_sky_environment()
+      } else if (type === 'room') {
+        this.clear_environment()
+        this.set_room_environment()
+      } else if (type === 'none') {
+        this.clear_environment()
+        this.set_color_environment()
+      } else {
+        this.clear_environment()
+      }
+    } catch (error) {
+      log.error('Error updating environment:', error)
       this.clear_environment()
       this.set_color_environment()
-    } else {
-      this.clear_environment()
+      throw new Error(`Failed to update environment: ${error instanceof Error ? error.message : error}`)
     }
   }
 
@@ -91,37 +99,57 @@ export class Environment {
   async set_hdr_environment(url: string, ultra: boolean = false): Promise<void> {
     const pmremGenerator = new THREE.PMREMGenerator(this.renderer)
     pmremGenerator.compileEquirectangularShader()
-    let loader: RGBELoader | UltraHDRLoader
-    if (ultra) {
-      loader = new UltraHDRLoader()
-    } else {
-      loader = new RGBELoader()
-    }
+    const loader: RGBELoader | UltraHDRLoader = ultra ? new UltraHDRLoader() : new RGBELoader()
 
-    loader.load(
-      `${url}`,
-      (texture) => {
-        this.texture = texture
-        const env_map = pmremGenerator.fromEquirectangular(texture).texture
-
-        this.scene.background = env_map
-        this.scene.environment = env_map
-        texture.dispose()
-        pmremGenerator.dispose()
-        this.settings.dispatchEvent(new CustomEvent('environmentTextureLoaded', { detail: { texture } }))
-
-        return Promise.resolve()
-      },
-      undefined,
-      (error) => {
-        console.error('Error loading HDR texture:', error)
-        return Promise.reject(error)
-      }
-    )
+    await new Promise<void>((resolve, reject) => {
+      loader.load(
+        url,
+        (texture) => {
+          try {
+            this.texture = texture
+            const env_map = pmremGenerator.fromEquirectangular(texture).texture
+            this.scene.background = env_map
+            this.scene.environment = env_map
+            texture.dispose()
+            pmremGenerator.dispose()
+            this.settings.dispatchEvent(new CustomEvent('environmentTextureLoaded', { detail: { texture } }))
+            resolve()
+          } catch (e) {
+            reject(e)
+          }
+        },
+        undefined,
+        (error) => {
+          log.error('Error loading HDR texture:', error)
+          reject(error)
+        }
+      )
+    })
   }
 
   set_ambient_lighting(color: number = 0xddeeff, intensity: number = 2) {
     this.ambient = new THREE.AmbientLight(color, intensity)
     this.scene.add(this.ambient)
+  }
+
+  public dispose(): void {
+    this.clear_environment()
+    if (this.ambient) {
+      this.scene.remove(this.ambient)
+      this.ambient.dispose?.()
+      this.ambient = null
+    }
+    if (this.env_map) {
+      this.env_map.dispose()
+      this.env_map = null
+    }
+    if (this.texture) {
+      this.texture.dispose()
+      this.texture = null
+    }
+    if (this.sky) {
+      this.scene.remove(this.sky)
+      this.sky = null
+    }
   }
 }
