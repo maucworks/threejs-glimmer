@@ -1,166 +1,621 @@
-# glimmer
-# Glimmer: A Three.js-Based 3D Viewer
+# Glimmer 3D Viewer
 
-![Glimmer Logo](https://via.placeholder.com/250x100?text=Glimmer)  
-*A lightweight and extensible 3D viewer built with Three.js.*
-
----
-
-Glimmer is a modern, interactive 3D viewer designed for seamless integration into web applications. It leverages the powerful Three.js library to render and interact with 3D models, making it perfect for viewing glTF models, customizing visuals, and exploring complex 3D objects.
+A lightweight, interactive 3D model viewer for web applications with full TypeScript support. Drop it into any HTML element and display interactive 3D models with professional lighting and controls.
 
 ## Features
 
-- **Model Loading:** Supports loading glTF models with optional edge decorations.
-- **Interactive Controls:** Includes `OrbitControls` for smooth camera manipulation.
-- **High-Quality Shadows:** Configurable shadows with `PCFSoftShadowMap` for realistic lighting.
-- **Framing and Camera Orbit:** Automatically frame models or animate the camera in an orbital path.
-- **Edge Decorations:** Highlight model edges with threshold and conditional edge visualization.
-- **Responsive Design:** Automatically adjusts to container and window resizing.
+✅ **Full TypeScript Support** - Complete type definitions and IntelliSense  
+✅ **Multiple Formats** - ESM and CommonJS compatibility  
+✅ **Professional Lighting** - HDR environment maps and dynamic sun positioning  
+✅ **Interactive Controls** - Built-in orbit controls and model framing  
+✅ **Edge Rendering** - Conditional and threshold edge detection for technical visualization  
+✅ **Framework Agnostic** - Works with React, Vue, Angular, or vanilla JavaScript  
+✅ **Mobile Optimized** - Responsive design with touch controls  
 
 ## Installation
 
-To use Glimmer in your project, clone the repository and install the dependencies:
-
 ```bash
-git clone https://github.com/sanderboer/glimmer.git
-cd glimmer
-npm install
+npm install @mauc/glimmer
 ```
 
-## Usage
+## Basic Implementation
 
-### Basic Example
+### 1. HTML Setup
 
-Here’s how to set up Glimmer in your web application:
+Create a container element in your HTML:
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>My 3D Viewer</title>
+</head>
+<body>
+    <div id="model-viewer"></div>
+    <script type="module" src="main.js"></script>
+</body>
+</html>
+```
+
+### 2. TypeScript/JavaScript Implementation
 
 ```typescript
-import { Viewer } from "./viewer/viewer";
+import { Glimmer } from '@mauc/glimmer'
 
-const container = document.getElementById("app")!;
-const viewer = new Viewer(container, {
-  backgroundColor: 0x222222,
-  enableShadows: true,
-});
+// Get your container element
+const container = document.getElementById('model-viewer')!
 
-// Load a model
-const res = await viewer.add_gltf("/path/to/your/model.glb", true);
+// Create the viewer with your 3D model
+const viewer = new Glimmer(container, {
+  models: [{
+    url: '/path/to/your-model.glb'
+  }]
+})
 
-// Frame the loaded object
-viewer.frame_object(res.model, 1.2, 10);
-
-// Start camera orbit animation
-viewer.start_camera_orbit_animation(20, true);
+// Initialize and you're done!
+await viewer.initialize()
 ```
 
-### ViewerOptions
+That's it! Your website now has a fully interactive 3D viewer with complete TypeScript support.
 
-You can customize the viewer by passing options to the `Viewer` constructor:
+## TypeScript Integration
 
-| Option              | Type    | Default      | Description                                                                 |
-|---------------------|---------|--------------|-----------------------------------------------------------------------------|
-| `backgroundColor`   | `number`| `0xdeebed`   | The background color of the scene.                                         |
-| `exposure`          | `number`| `1.0`        | Exposure for tone mapping.                                                 |
-| `enableShadows`     | `boolean`| `true`      | Toggle shadow mapping for enhanced realism.                                |
-
-### Model Loading
-
-To load a glTF model:
+### Complete Type Safety
 
 ```typescript
-const res = await viewer.add_gltf("/path/to/model.glb", true);
-console.log("Loaded Model:", res);
+import { Glimmer, type GlimmerSettings, type ModelSettings } from '@mauc/glimmer'
+
+// Fully typed configuration
+const config: GlimmerSettings = {
+  environment: {
+    type: 'hdr',
+    url: '/studio.hdr',
+    transparent: false
+  },
+  models: [{
+    url: '/model.glb',
+    color: 0xff0000,
+    shadow: true,
+    conditional_edges: {
+      color: 0x000000,
+      line_width: 2
+    }
+  }] satisfies ModelSettings[]
+}
+
+const viewer = new Glimmer(container, config)
+await viewer.initialize()
 ```
 
-The `add_gltf` method returns a `LoadedModel` object containing:
-- **`model`**: The root `THREE.Group` of the loaded model.
-- **`edges`**: Optional edge decorations as `LineSegments2`, or `null` if not created.
-
-### Framing Objects
-
-Automatically frame the camera to fit a model:
+### Available Types
 
 ```typescript
-viewer.frame_object(model, 1.2, 15);
+import type { 
+  GlimmerSettings,
+  ModelSettings, 
+  EnvironmentSettings,
+  SunSettings,
+  EdgeSettings 
+} from '@mauc/glimmer'
 ```
-- `fit_offset`: Controls how much empty space to leave around the object (default `1.2`).
-- `height_offset`: Adjusts the camera's height relative to the model (default `1.0`).
 
-## Advanced Features
+## Integration Examples
 
-### Shadow Configuration
+### React Component
 
-Glimmer provides high-quality shadows with adjustable shadow camera frustums:
+```tsx
+import React, { useEffect, useRef } from 'react'
+import { Glimmer } from '@mauc/glimmer'
+
+interface ModelViewerProps {
+  modelUrl: string
+  width?: string
+  height?: string
+}
+
+export function ModelViewer({ modelUrl, width = '100%', height = '400px' }: ModelViewerProps) {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const glimmerRef = useRef<Glimmer>()
+
+  useEffect(() => {
+    if (!containerRef.current) return
+
+    // Create viewer
+    glimmerRef.current = new Glimmer(containerRef.current, {
+      models: [{ url: modelUrl }],
+      environment: { type: 'sky' }
+    })
+
+    glimmerRef.current.initialize()
+
+    // Cleanup on unmount
+    return () => {
+      glimmerRef.current?.dispose()
+    }
+  }, [modelUrl])
+
+  return (
+    <div 
+      ref={containerRef}
+      style={{ width, height }}
+      className="model-viewer"
+    />
+  )
+}
+
+// Usage in your React app
+function ProductPage() {
+  return (
+    <div>
+      <h1>Our Latest Product</h1>
+      <ModelViewer 
+        modelUrl="/products/chair.glb"
+        height="500px"
+      />
+    </div>
+  )
+}
+```
+
+### Vue Component
+
+```vue
+<template>
+  <div 
+    ref="container"
+    class="model-viewer"
+    :style="{ width, height }"
+  />
+</template>
+
+<script setup lang="ts">
+import { ref, onMounted, onUnmounted } from 'vue'
+import { Glimmer } from '@mauc/glimmer'
+
+interface Props {
+  modelUrl: string
+  width?: string
+  height?: string
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  width: '100%',
+  height: '400px'
+})
+
+const container = ref<HTMLDivElement>()
+let glimmer: Glimmer
+
+onMounted(async () => {
+  if (!container.value) return
+
+  glimmer = new Glimmer(container.value, {
+    models: [{ url: props.modelUrl }],
+    environment: { type: 'hdr', url: '/lighting.hdr' }
+  })
+
+  await glimmer.initialize()
+})
+
+onUnmounted(() => {
+  glimmer?.dispose()
+})
+</script>
+
+<style scoped>
+.model-viewer {
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+</style>
+```
+
+### Vanilla JavaScript (ES6)
+
+```html
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        .viewer {
+            width: 100%;
+            height: 500px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div id="viewer" class="viewer"></div>
+    
+    <script type="module">
+        import { Glimmer } from '@mauc/glimmer'
+        
+        const container = document.getElementById('viewer')
+        
+        const glimmer = new Glimmer(container, {
+            environment: {
+                type: 'sky',
+                sun: { intensity: 1.5 }
+            },
+            models: [{
+                url: './models/demo.glb',
+                shadow: true
+            }]
+        })
+        
+        glimmer.initialize().then(() => {
+            console.log('3D viewer ready!')
+        })
+    </script>
+</body>
+</html>
+```
+
+### Multiple Models
+
 ```typescript
-this.sun.shadow.mapSize.set(4096, 4096); // High-resolution shadows
-this.sun.shadow.bias = -0.001;           // Fine-tune shadow bias
+const glimmer = new Glimmer(container, {
+  environment: {
+    type: 'hdr',
+    url: '/studio-lighting.hdr'
+  },
+  models: [
+    {
+      url: '/models/chair.glb',
+      color: 0x8B4513  // Brown chair
+    },
+    {
+      url: '/models/table.glb',
+      color: 0x654321  // Dark brown table
+    }
+  ]
+})
+
+await glimmer.initialize()
 ```
 
-### Edge Decorations
+### Dynamic Model Loading
 
-Add edge decorations to highlight model geometry:
 ```typescript
-const edges = EdgeDecorator.thresholdEdges(mesh, 55, 0x000000, 1);
+// Start with empty viewer
+const glimmer = new Glimmer(container)
+await glimmer.initialize()
+
+// Load models dynamically based on user selection
+function showProduct(productId) {
+    const modelUrl = `/products/${productId}.glb`
+    glimmer.model_manager.clear_all()
+    glimmer.model_manager.load_model(modelUrl)
+}
+
+// Example usage
+document.getElementById('product-1').onclick = () => showProduct('chair')
+document.getElementById('product-2').onclick = () => showProduct('table')
 ```
 
-### Responsive Design
+## Configuration for Common Scenarios
 
-Glimmer automatically resizes the renderer and camera when the container size changes:
+### E-commerce Product Display
+
 ```typescript
-window.addEventListener("resize", () => viewer.onWindowResize());
+const glimmer = new Glimmer(container, {
+  environment: {
+    type: 'hdr',
+    url: '/assets/studio.hdr',  // Professional product lighting
+    transparent: false
+  },
+  models: [{
+    url: '/products/item.glb',
+    shadow: true,
+    color: 0xffffff  // Let original materials show
+  }]
+})
 ```
 
-## Development
+### Architectural Visualization
 
-### Setting Up the Development Environment
-
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/sanderboer/glimmer.git
-   cd glimmer
-   ```
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-3. Start the development server:
-   ```bash
-   npm run dev
-   ```
-4. Open your browser and navigate to `http://localhost:3000`.
-
-### Building for Production
-
-To create a production build:
-```bash
-npm run build
+```typescript
+const glimmer = new Glimmer(container, {
+  environment: {
+    type: 'sky',
+    sun: {
+      intensity: 2.0,
+      position: [100, 100, 50],  // Natural daylight
+      shadow: true
+    }
+  },
+  models: [{
+    url: '/buildings/house.glb',
+    threshold_edges: {
+      color: 0x333333,      // Architectural edge lines
+      threshold_angle: 30,
+      line_width: 1
+    }
+  }]
+})
 ```
 
-The output will be available in the `dist/` directory.
+### Technical Documentation
 
-## Contributing
+```typescript
+const glimmer = new Glimmer(container, {
+  environment: {
+    type: 'none',
+    transparent: true,  // Clean background
+    background_color: 0xffffff
+  },
+  models: [{
+    url: '/technical/part.glb',
+    conditional_edges: {
+      color: 0x000000,      // Technical drawing style
+      line_width: 2,
+      threshold_angle: 1
+    }
+  }]
+})
+```
 
-Contributions are welcome! If you have ideas for features, improvements, or bug fixes, feel free to open an issue or a pull request.
+## Styling and Layout
 
-### Steps to Contribute
+### CSS Styling
 
-1. Fork the repository.
-2. Create a new branch for your feature or bug fix.
-3. Commit your changes and push the branch.
-4. Open a pull request and describe your changes.
+```css
+.model-viewer {
+    width: 100%;
+    height: 400px;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+    overflow: hidden;
+    background: #f5f5f5;
+}
 
-## Roadmap
+/* Responsive sizing */
+@media (max-width: 768px) {
+    .model-viewer {
+        height: 300px;
+    }
+}
 
-- [ ] Add support for additional 3D model formats.
-- [ ] Implement cascaded shadow maps for large scenes.
-- [ ] Add support for texture baking.
-- [ ] Optimize performance for mobile devices.
+/* Full screen viewer */
+.fullscreen-viewer {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 1000;
+}
+```
 
+### Grid Layout Integration
 
-## Acknowledgments
+```html
+<div class="product-grid">
+    <div class="product-info">
+        <h2>Product Name</h2>
+        <p>Description...</p>
+        <button>Add to Cart</button>
+    </div>
+    
+    <div class="model-viewer-container">
+        <div id="viewer"></div>
+    </div>
+</div>
 
-- Built with [Three.js](https://threejs.org/).
-- Inspired by modern 3D viewers and visualizers.
+<style>
+.product-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    align-items: center;
+}
+
+@media (max-width: 768px) {
+    .product-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+```
+
+## User Interaction
+
+### Custom Controls
+
+```typescript
+const glimmer = new Glimmer(container, {
+  models: [{ url: '/model.glb' }]
+})
+
+await glimmer.initialize()
+
+// Add custom buttons
+document.getElementById('zoom-in').onclick = () => {
+    // Glimmer uses OrbitControls - zoom programmatically
+    glimmer.viewer.controls.dollyIn(1.2)
+    glimmer.viewer.controls.update()
+}
+
+document.getElementById('reset-view').onclick = () => {
+    glimmer.viewer.frame_model()  // Reset to default view
+}
+
+document.getElementById('animate').onclick = () => {
+    glimmer.viewer.animate_orbit(true)  // Start rotation
+}
+```
+
+### Loading States
+
+```typescript
+// Show loading indicator
+const loadingDiv = document.getElementById('loading')
+loadingDiv.style.display = 'block'
+
+try {
+    const glimmer = new Glimmer(container, {
+        models: [{ url: '/large-model.glb' }]
+    })
+    
+    await glimmer.initialize()
+    loadingDiv.style.display = 'none'
+    
+} catch (error) {
+    loadingDiv.innerHTML = 'Error loading 3D model'
+    console.error('Failed to load model:', error)
+}
+```
+
+## Performance Tips
+
+### Optimize for Mobile
+
+```typescript
+const glimmer = new Glimmer(container, {
+  environment: {
+    type: 'color',  // Simpler than HDR on mobile
+    background_color: 0xf0f0f0
+  },
+  models: [{
+    url: '/models/optimized.glb',  // Use lower-poly models
+    shadow: window.innerWidth > 768  // Disable shadows on mobile
+  }]
+})
+```
+
+### Memory Management
+
+```typescript
+// Clean up when navigating away or hiding viewer
+window.addEventListener('beforeunload', () => {
+    glimmer.dispose()
+})
+
+// Or for Single Page Applications
+function hideViewer() {
+    glimmer.dispose()
+    glimmer = null
+}
+```
+
+## File Preparation
+
+### Supported Formats
+- **glTF 2.0** (.glb recommended) - Best performance and compatibility
+- **HDR** environment maps for professional lighting
+
+### Optimization Tips
+- Keep models under 10MB for web performance
+- Use glTF 2.0 binary format (.glb) for fastest loading
+- Optimize textures (1024px max recommended for web)
+- Use Draco compression when possible
+- Test on mobile devices for performance validation
+
+## Browser Support
+
+- **Chrome 80+** ✅ Full support
+- **Firefox 75+** ✅ Full support  
+- **Safari 13+** ✅ Full support
+- **Edge 80+** ✅ Full support
+- **Mobile browsers** ✅ Touch controls included
+
+*Requires WebGL 2.0 support*
+
+## Troubleshooting
+
+### Model Not Loading
+```typescript
+// Check if model URL is accessible
+try {
+  const response = await fetch('/path/to/model.glb')
+  if (!response.ok) {
+    console.error('Model file not found:', response.status)
+  }
+} catch (error) {
+  console.error('Network error:', error)
+}
+```
+
+### TypeScript Errors
+Ensure you have the correct import paths:
+```typescript
+// ✅ Correct
+import { Glimmer } from '@mauc/glimmer'
+
+// ❌ Incorrect
+import { Glimmer } from '@mauc/glimmer/dist/index.js'
+```
+
+### CORS Issues
+Ensure your 3D models are served from the same domain or with proper CORS headers:
+```
+Access-Control-Allow-Origin: *
+Access-Control-Allow-Methods: GET
+```
+
+### Performance Issues
+- Reduce model complexity and polygon count
+- Disable shadows on mobile devices
+- Use simpler lighting (type: 'color' instead of 'hdr')
+- Consider model optimization tools like gltfpack
+
+## Package Structure
+
+```
+@mauc/glimmer@1.0.8
+├── dist/
+│   ├── index.d.ts          # Main TypeScript declarations
+│   ├── vite/
+│   │   ├── glimmer.mjs     # ESM build
+│   │   └── glimmer.umd.js  # CommonJS/UMD build
+│   └── **/*.d.ts           # Complete type definitions
+├── LICENSE
+└── README.md
+```
+
+The package supports both ESM and CommonJS with complete TypeScript declarations.
+
+## Version History
+
+### v1.0.8 (Current)
+- ✅ Complete TypeScript support with full type definitions
+- ✅ Dual package format (ESM + CommonJS)
+- ✅ Comprehensive test suite (48 tests)
+- ✅ Improved build process and development workflow
+- ✅ Enhanced documentation and examples
+
+*Note: Public repository and examples will be available when the package is published to npm.*
+
+## License & Legal
+
+### MIT License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+### Disclaimers
+
+**Third-Party Dependencies:** This software uses Three.js and other open-source libraries. Users are responsible for compliance with all dependency licenses.
+
+**Asset Rights:** Users must ensure they have proper rights to any 3D models, textures, or environment maps used with this library. The example assets in this repository are for demonstration only.
+
+**Browser Compatibility:** While we support modern browsers, WebGL performance and compatibility vary across devices. Test thoroughly on your target platforms.
+
+**Performance:** 3D rendering performance depends on device capabilities, model complexity, and browser implementation. No performance guarantees are provided.
+
+**Production Use:** This library may be used in production, but users assume all responsibility for testing and validation in their specific environments.
+
+### Contributing
+
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for detailed guidelines.
 
 ---
 
-Happy visualizing with **Glimmer**! ✨
+**Ready to add 3D to your website? Start with the basic example above!**
