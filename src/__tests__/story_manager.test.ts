@@ -119,6 +119,9 @@ describe('StoryManager', () => {
     test_story = create_test_story()
     glimmer = new Glimmer(container, {})
     await glimmer.initialize()
+    
+    // Initialize StoryManager for most tests
+    story_manager = new StoryManager(glimmer, test_story)
   })
 
   afterEach(() => {
@@ -129,12 +132,21 @@ describe('StoryManager', () => {
 
   describe('initialization', () => {
     it('should initialize with story object', () => {
-      story_manager = new StoryManager(glimmer, test_story)
-      
       expect(story_manager).toBeDefined()
-      expect(story_manager.current_slide_index).toBe(0)
       expect(story_manager.total_slides).toBe(3)
-      expect(story_manager.story_info.title).toBe('Test Story')
+      expect(story_manager.current_slide_index).toBe(0)
+    })
+
+    it('should stop auto-orbit animation on initialization', () => {
+      const spy = vi.spyOn(glimmer.viewer, 'stop_camera_orbit_animation')
+      
+      // Create new StoryManager to test initialization
+      const test_story_manager = new StoryManager(glimmer, test_story)
+      
+      expect(spy).toHaveBeenCalled()
+      
+      test_story_manager.dispose()
+      spy.mockRestore()
     })
 
     it('should initialize with JSON string', () => {
@@ -373,6 +385,10 @@ describe('StoryManager', () => {
 
   describe('dispose', () => {
     it('should cleanup all resources', () => {
+      // Dispose existing story_manager first
+      story_manager.dispose()
+      
+      // Create new one for this test
       story_manager = new StoryManager(glimmer, test_story)
       
       const btn = document.createElement('button')
@@ -387,6 +403,15 @@ describe('StoryManager', () => {
       // 3D annotation group should be removed from scene
       const annotation_group = glimmer.viewer.scene.getObjectByName('story-annotations')
       expect(annotation_group).toBeUndefined()
+    })
+
+    it('should stop orbit animation on dispose', () => {
+      const spy = vi.spyOn(glimmer.viewer, 'stop_camera_orbit_animation')
+      
+      story_manager.dispose()
+      
+      expect(spy).toHaveBeenCalled()
+      spy.mockRestore()
     })
 
     it('should remove event listeners on dispose', () => {

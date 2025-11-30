@@ -14,7 +14,13 @@
         "environment": {
           "type": "sky",
           "transparent": false
-        }
+        },
+        "models": [
+          {
+            "url": "/public/assets/models/site.glb",
+            "shadow": false
+          }
+        ]
       },
       "annotations": [
         {

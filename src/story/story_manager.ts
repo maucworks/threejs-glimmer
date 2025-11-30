@@ -43,6 +43,9 @@ export class StoryManager {
     
     log.info('StoryManager initialized with story:', this.story.title)
     
+    // Stop auto-orbit animation (StoryManager controls camera)
+    this.glimmer.viewer.stop_camera_orbit_animation()
+    
     // Create annotation containers
     this.annotation_container = this._create_annotation_container()
     this.annotation_3d_group = new THREE.Group()
@@ -226,6 +229,9 @@ export class StoryManager {
    */
   public dispose(): void {
     log.info('Disposing StoryManager')
+    
+    // Stop orbit animation (if running)
+    this.glimmer.viewer.stop_camera_orbit_animation()
     
     // Remove all event listeners
     for (const [trigger, handler] of this.trigger_handlers.entries()) {
