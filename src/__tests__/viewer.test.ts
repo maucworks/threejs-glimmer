@@ -23,12 +23,12 @@ vi.mock('three', async () => {
       outputColorSpace: actual.SRGBColorSpace,
       shadowMap: {
         enabled: false,
-        type: actual.PCFSoftShadowMap
+        type: actual.PCFSoftShadowMap,
       },
       capabilities: {
-        maxTextureSize: 4096
-      }
-    }))
+        maxTextureSize: 4096,
+      },
+    })),
   }
 })
 
@@ -37,11 +37,11 @@ const create_mock_container = () => {
   const container = document.createElement('div')
   Object.defineProperty(container, 'clientWidth', {
     writable: true,
-    value: 800
+    value: 800,
   })
   Object.defineProperty(container, 'clientHeight', {
     writable: true,
-    value: 600
+    value: 600,
   })
   return container
 }
@@ -158,10 +158,7 @@ describe('Viewer', () => {
     })
 
     it('should frame object in view', () => {
-      const test_object = new THREE.Mesh(
-        new THREE.BoxGeometry(1, 1, 1),
-        new THREE.MeshBasicMaterial()
-      )
+      const test_object = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial())
       test_object.position.set(5, 5, 5)
 
       const initial_camera_pos = viewer.camera.position.clone()
@@ -174,10 +171,7 @@ describe('Viewer', () => {
     })
 
     it('should respect fit_offset parameter', () => {
-      const test_object = new THREE.Mesh(
-        new THREE.BoxGeometry(2, 2, 2),
-        new THREE.MeshBasicMaterial()
-      )
+      const test_object = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.MeshBasicMaterial())
 
       viewer.frame_object(test_object, 1.0)
       const distance_default = viewer.camera.position.length()
@@ -256,6 +250,64 @@ describe('Viewer', () => {
       viewer.dispose()
 
       expect((viewer as any)._orbit_animation_id).toBeUndefined()
+    })
+  })
+
+  describe('EventTarget implementation', () => {
+    beforeEach(() => {
+      viewer = new Viewer(container, settings)
+    })
+
+    afterEach(() => {
+      if (viewer) viewer.dispose()
+    })
+
+    it('should emit resize event when window resizes', () => {
+      const listener = vi.fn()
+      viewer.addEventListener('resize', listener)
+
+      // Simulate resize
+      Object.defineProperty(container, 'clientWidth', { value: 1024, writable: true })
+      Object.defineProperty(container, 'clientHeight', { value: 768, writable: true })
+      ;(viewer as any).onWindowResize()
+
+      expect(listener).toHaveBeenCalled()
+      const event_detail = listener.mock.calls[0][0].detail
+      expect(event_detail.width).toBe(1024)
+      expect(event_detail.height).toBe(768)
+    })
+
+    it('should emit orbitstart event when user starts orbiting', () => {
+      const listener = vi.fn()
+      viewer.addEventListener('orbitstart', listener)
+
+      // Simulate orbit start
+      viewer.controls.dispatchEvent({ type: 'start' })
+
+      expect(listener).toHaveBeenCalled()
+    })
+
+    it('should emit orbitstop event when user stops orbiting', () => {
+      const listener = vi.fn()
+      viewer.addEventListener('orbitstop', listener)
+
+      // Simulate orbit end
+      viewer.controls.dispatchEvent({ type: 'end' })
+
+      expect(listener).toHaveBeenCalled()
+    })
+
+    it('should emit camerachange event when camera moves', () => {
+      const listener = vi.fn()
+      viewer.addEventListener('camerachange', listener)
+
+      // Simulate camera change
+      viewer.controls.dispatchEvent({ type: 'change' })
+
+      expect(listener).toHaveBeenCalled()
+      const event_detail = listener.mock.calls[0][0].detail
+      expect(event_detail.position).toBeDefined()
+      expect(event_detail.target).toBeDefined()
     })
   })
 })

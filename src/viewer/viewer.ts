@@ -20,6 +20,14 @@ export interface LoadedModel {
 /**
  * A 3D viewer for loading and interacting with glTF models using Three.js.
  *
+ * Events:
+ * - 'resize': Fired when viewport resizes
+ *   detail: { width: number, height: number }
+ * - 'camerachange': Fired when camera position/target changes
+ *   detail: { position: THREE.Vector3, target: THREE.Vector3 }
+ * - 'orbitstart': Fired when user starts orbiting
+ * - 'orbitstop': Fired when user stops orbiting
+ *
  * Usage:
  * ```typescript
  * const viewer = new Viewer(containerElement, { backgroundColor: 0x222222 });
@@ -27,7 +35,7 @@ export interface LoadedModel {
  * viewer.frame_object(loaded.model);
  * ```
  */
-export class Viewer {
+export class Viewer extends EventTarget {
   public settings: Settings
   public scene: THREE.Scene
   public camera: THREE.PerspectiveCamera
@@ -52,6 +60,8 @@ export class Viewer {
    * @param options Optional viewer configuration.
    */
   constructor(container: HTMLElement, settings: Settings) {
+    super() // EventTarget
+
     // MAIN
     this.scene = new THREE.Scene()
     this.settings = settings
@@ -130,6 +140,13 @@ export class Viewer {
     this.camera.aspect = w / h
     this.camera.updateProjectionMatrix()
     this.renderer.setSize(w, h)
+
+    // Emit resize event
+    this.dispatchEvent(
+      new CustomEvent('resize', {
+        detail: { width: w, height: h },
+      })
+    )
   }
 
   /**
@@ -319,10 +336,28 @@ export class Viewer {
         clearTimeout(this._orbit_restart_timeout_id)
         this._orbit_restart_timeout_id = undefined
       }
+
+      // Emit orbitstart event
+      this.dispatchEvent(new CustomEvent('orbitstart'))
     })
 
     this.controls.addEventListener('end', () => {
       this.schedule_camera_orbit_restart()
+
+      // Emit orbitstop event
+      this.dispatchEvent(new CustomEvent('orbitstop'))
+    })
+
+    // Emit camerachange on camera position/target change
+    this.controls.addEventListener('change', () => {
+      this.dispatchEvent(
+        new CustomEvent('camerachange', {
+          detail: {
+            position: this.camera.position.clone(),
+            target: this.controls.target.clone(),
+          },
+        })
+      )
     })
   }
 
