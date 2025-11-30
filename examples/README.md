@@ -11,6 +11,7 @@ npm run dev
 Then open:
 - Presentation Mode: http://localhost:5173/examples/story-demo.html
 - Authoring Mode: http://localhost:5173/examples/story-authoring-demo.html
+- 3D Annotation Edit Mode: http://localhost:5173/examples/3d-annotation-edit-mode-demo.html
 
 ### Option 2: Static File Server
 ```bash
@@ -53,6 +54,27 @@ Features:
 4. Enter slide title when prompted
 5. Repeat to build your story
 6. Click "💾 Download JSON" to save
+
+### 🎯 3D Annotation Edit Mode Demo (`3d-annotation-edit-mode-demo.html`)
+**Edit mode** - Create and manage 3D annotation anchors on models
+
+Features:
+- **Viewer/Edit Mode Toggle** - Switch between navigation and editing
+- **3D Cursor** - Visual surface position indicator with color feedback
+- **Anchor Markers** - Place, select, and manage markers on 3D models
+- **Marker States** - Orange (default), Yellow (hover), Green (selected)
+- **Click to Place** - Add markers at cursor position
+- **Raycasting** - Select and interact with existing markers
+- **Keyboard Shortcuts** - E (toggle mode), C (cursor), A (add), Delete (remove)
+- **Live Stats** - Display cursor position and selected marker
+
+#### Edit Mode Workflow:
+1. Click "✏️ Edit" mode button
+2. Enable 3D cursor (shows green sphere on models)
+3. Click on a model surface to place an anchor marker
+4. Click markers to select them (turns green)
+5. Press Delete to remove selected marker
+6. Toggle back to "👁️ Viewer" mode to hide markers
 
 ### 🧹 Story Demo (Clean) (`story-demo-clean.html`)
 Minimal UI version for embedding

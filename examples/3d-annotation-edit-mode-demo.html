@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Glimmer - 3D Annotation Edit Mode Demo</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell,
+          sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        display: flex;
+        overflow: hidden;
+      }
+
+      .container {
+        display: flex;
+        width: 100%;
+        height: 100vh;
+      }
+
+      /* Sidebar */
+      .sidebar {
+        width: 340px;
+        background: rgba(255, 255, 255, 0.98);
+        box-shadow: 2px 0 20px rgba(0, 0, 0, 0.1);
+        padding: 24px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+      }
+
+      .sidebar h1 {
+        font-size: 24px;
+        color: #2d3748;
+        margin-bottom: 8px;
+      }
+
+      .sidebar h2 {
+        font-size: 18px;
+        color: #4a5568;
+        margin-bottom: 12px;
+        padding-bottom: 8px;
+        border-bottom: 2px solid #e2e8f0;
+      }
+
+      .mode-toggle {
+        display: flex;
+        gap: 8px;
+        background: #f7fafc;
+        padding: 4px;
+        border-radius: 8px;
+      }
+
+      .mode-btn {
+        flex: 1;
+        padding: 12px;
+        border: none;
+        border-radius: 6px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+        background: transparent;
+        color: #718096;
+      }
+
+      .mode-btn.active {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+      }
+
+      .info-box {
+        background: #f7fafc;
+        padding: 16px;
+        border-radius: 8px;
+        border-left: 4px solid #667eea;
+      }
+
+      .info-box h3 {
+        font-size: 14px;
+        color: #2d3748;
+        margin-bottom: 8px;
+        font-weight: 600;
+      }
+
+      .info-box p {
+        font-size: 13px;
+        color: #4a5568;
+        line-height: 1.6;
+      }
+
+      .controls {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .btn {
+        padding: 12px 16px;
+        border: none;
+        border-radius: 6px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        justify-content: center;
+      }
+
+      .btn-primary {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+      }
+
+      .btn-primary:hover {
+        box-shadow: 0 6px 16px rgba(102, 126, 234, 0.4);
+        transform: translateY(-1px);
+      }
+
+      .btn-secondary {
+        background: #f7fafc;
+        color: #4a5568;
+        border: 2px solid #e2e8f0;
+      }
+
+      .btn-secondary:hover {
+        background: #edf2f7;
+        border-color: #cbd5e0;
+      }
+
+      .btn-danger {
+        background: #fc8181;
+        color: white;
+      }
+
+      .btn-danger:hover {
+        background: #f56565;
+      }
+
+      .btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      .marker-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .marker-item {
+        background: #f7fafc;
+        padding: 12px;
+        border-radius: 6px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        cursor: pointer;
+        transition: all 0.2s;
+        border: 2px solid transparent;
+      }
+
+      .marker-item:hover {
+        background: #edf2f7;
+        border-color: #cbd5e0;
+      }
+
+      .marker-item.selected {
+        background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+        border-color: #667eea;
+      }
+
+      .marker-info {
+        flex: 1;
+      }
+
+      .marker-id {
+        font-size: 13px;
+        font-weight: 600;
+        color: #2d3748;
+      }
+
+      .marker-pos {
+        font-size: 11px;
+        color: #718096;
+        font-family: 'Courier New', monospace;
+      }
+
+      .marker-actions {
+        display: flex;
+        gap: 4px;
+      }
+
+      .icon-btn {
+        padding: 6px 8px;
+        border: none;
+        border-radius: 4px;
+        background: transparent;
+        cursor: pointer;
+        font-size: 14px;
+        transition: all 0.2s;
+      }
+
+      .icon-btn:hover {
+        background: rgba(102, 126, 234, 0.1);
+      }
+
+      .status {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        background: #f7fafc;
+        border-radius: 6px;
+        font-size: 12px;
+      }
+
+      .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #48bb78;
+        animation: pulse 2s ease-in-out infinite;
+      }
+
+      @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.5; }
+      }
+
+      /* Viewer */
+      .viewer {
+        flex: 1;
+        position: relative;
+        background: #1a202c;
+      }
+
+      #app {
+        width: 100%;
+        height: 100%;
+      }
+
+      .viewer-overlay {
+        position: absolute;
+        top: 16px;
+        right: 16px;
+        background: rgba(255, 255, 255, 0.95);
+        padding: 12px 16px;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        font-size: 13px;
+        color: #4a5568;
+        font-family: 'Courier New', monospace;
+        pointer-events: none;
+      }
+
+      .keyboard-shortcuts {
+        background: #f7fafc;
+        padding: 12px;
+        border-radius: 6px;
+        font-size: 12px;
+      }
+
+      .keyboard-shortcuts h3 {
+        font-size: 13px;
+        color: #2d3748;
+        margin-bottom: 8px;
+        font-weight: 600;
+      }
+
+      .shortcut {
+        display: flex;
+        justify-content: space-between;
+        padding: 4px 0;
+        color: #4a5568;
+      }
+
+      .shortcut kbd {
+        background: white;
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-family: 'Courier New', monospace;
+        font-size: 11px;
+        border: 1px solid #cbd5e0;
+      }
+
+      .empty-state {
+        text-align: center;
+        padding: 32px 16px;
+        color: #718096;
+        font-size: 13px;
+      }
+
+      .empty-state-icon {
+        font-size: 48px;
+        margin-bottom: 8px;
+        opacity: 0.3;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <!-- Sidebar -->
+      <div class="sidebar">
+        <div>
+          <h1>🎯 Edit Mode Demo</h1>
+          <p style="color: #718096; font-size: 13px">3D Annotation Anchoring System</p>
+        </div>
+
+        <!-- Mode Toggle -->
+        <div>
+          <h2>Mode</h2>
+          <div class="mode-toggle">
+            <button class="mode-btn active" data-mode="viewer" onclick="setMode('viewer')">
+              👁️ Viewer
+            </button>
+            <button class="mode-btn" data-mode="edit" onclick="setMode('edit')">✏️ Edit</button>
+          </div>
+        </div>
+
+        <!-- Info Box -->
+        <div class="info-box">
+          <h3>Current Mode: <span id="current-mode-label">Viewer</span></h3>
+          <p id="mode-description">
+            Navigate the scene using orbit controls. Anchor markers are hidden.
+          </p>
+        </div>
+
+        <!-- Edit Controls -->
+        <div id="edit-controls" style="display: none">
+          <h2>3D Cursor</h2>
+          <div class="controls">
+            <button class="btn btn-secondary" onclick="toggleCursor()">
+              <span id="cursor-btn-text">🎯 Enable 3D Cursor</span>
+            </button>
+            <div class="status" id="cursor-status" style="display: none">
+              <span class="status-dot"></span>
+              <span>Cursor active - Hover over models</span>
+            </div>
+          </div>
+
+          <h2>Anchor Markers</h2>
+          <div class="controls">
+            <button class="btn btn-primary" onclick="addRandomMarker()">➕ Add Random Marker</button>
+            <button class="btn btn-secondary" onclick="clearMarkers()">🗑️ Clear All Markers</button>
+          </div>
+
+          <div id="marker-list-container" style="margin-top: 16px">
+            <h3 style="font-size: 14px; color: #4a5568; margin-bottom: 8px">
+              Markers (<span id="marker-count">0</span>)
+            </h3>
+            <div class="marker-list" id="marker-list">
+              <div class="empty-state">
+                <div class="empty-state-icon">📍</div>
+                <p>No markers yet. Add one to get started!</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Keyboard Shortcuts -->
+        <div class="keyboard-shortcuts">
+          <h3>⌨️ Keyboard Shortcuts</h3>
+          <div class="shortcut">
+            <span>Toggle Mode</span>
+            <kbd>E</kbd>
+          </div>
+          <div class="shortcut">
+            <span>Toggle Cursor</span>
+            <kbd>C</kbd>
+          </div>
+          <div class="shortcut">
+            <span>Add Marker</span>
+            <kbd>A</kbd>
+          </div>
+          <div class="shortcut">
+            <span>Delete Selected</span>
+            <kbd>Delete</kbd>
+          </div>
+        </div>
+      </div>
+
+      <!-- Viewer -->
+      <div class="viewer">
+        <div id="app"></div>
+        <div class="viewer-overlay" id="viewer-stats">
+          <div>Cursor: <span id="cursor-pos">-</span></div>
+          <div>Selected: <span id="selected-marker">None</span></div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module">
+      import { Glimmer } from '/dist/vite/glimmer.mjs'
+      import * as THREE from 'three'
+
+      let glimmer
+      let cursorEnabled = false
+      let editMode = false
+      let markers = new Map()
+      let selectedMarkerId = null
+      let anchorMarkerManager
+
+      // Initialize Glimmer
+      async function init() {
+        const container = document.getElementById('app')
+        glimmer = new Glimmer(container, {
+          environment: {
+            type: 'hdr',
+            url: '/assets/hdr/san_giuseppe_bridge_2k.hdr',
+            transparent: false,
+          },
+          models: [
+            {
+              url: '/assets/models/zwaluw_smooth.glb',
+              shadow: true,
+            },
+          ],
+        })
+
+        await glimmer.initialize()
+
+        // Import anchor marker manager
+        const { AnchorMarkerManager } = await import('/dist/vite/glimmer.mjs')
+        anchorMarkerManager = new AnchorMarkerManager(glimmer.viewer.scene)
+        anchorMarkerManager.hide_all_markers()
+
+        // Setup mouse interaction for cursor position display
+        glimmer.viewer.renderer.domElement.addEventListener('mousemove', (event) => {
+          if (cursorEnabled) {
+            const hit = glimmer.viewer.raycast_from_event(event)
+            if (hit) {
+              const pos = hit.point
+              document.getElementById('cursor-pos').textContent =
+                `[${pos.x.toFixed(2)}, ${pos.y.toFixed(2)}, ${pos.z.toFixed(2)}]`
+            }
+          }
+
+          // Check for marker hover in edit mode
+          if (editMode && anchorMarkerManager.visible) {
+            const rect = glimmer.viewer.renderer.domElement.getBoundingClientRect()
+            const mouse = new THREE.Vector2()
+            mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1
+            mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1
+
+            const marker = anchorMarkerManager.raycast_markers(glimmer.viewer.camera, mouse)
+            anchorMarkerManager.set_hovered_marker(marker)
+          }
+        })
+
+        // Click to place marker in edit mode
+        glimmer.viewer.renderer.domElement.addEventListener('click', (event) => {
+          if (editMode && anchorMarkerManager.visible) {
+            const rect = glimmer.viewer.renderer.domElement.getBoundingClientRect()
+            const mouse = new THREE.Vector2()
+            mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1
+            mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1
+
+            const marker = anchorMarkerManager.raycast_markers(glimmer.viewer.camera, mouse)
+            if (marker) {
+              // Select marker
+              selectMarker(marker.id)
+            } else if (cursorEnabled) {
+              // Place new marker at cursor position
+              const hit = glimmer.viewer.raycast_from_event(event)
+              if (hit) {
+                addMarkerAtPosition(hit.point)
+              }
+            }
+          }
+        })
+
+        // Keyboard shortcuts
+        window.addEventListener('keydown', (event) => {
+          if (event.key === 'e' || event.key === 'E') {
+            toggleMode()
+          } else if (event.key === 'c' || event.key === 'C') {
+            if (editMode) toggleCursor()
+          } else if (event.key === 'a' || event.key === 'A') {
+            if (editMode) addRandomMarker()
+          } else if (event.key === 'Delete' || event.key === 'Backspace') {
+            if (editMode && selectedMarkerId) {
+              deleteMarker(selectedMarkerId)
+            }
+          }
+        })
+
+        console.log('Glimmer initialized!')
+        console.log('Press E to toggle edit mode')
+      }
+
+      // Mode switching
+      window.setMode = function (mode) {
+        editMode = mode === 'edit'
+
+        // Update UI
+        document.querySelectorAll('.mode-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.mode === mode)
+        })
+
+        document.getElementById('edit-controls').style.display = editMode ? 'block' : 'none'
+        document.getElementById('current-mode-label').textContent = editMode ? 'Edit' : 'Viewer'
+        document.getElementById('mode-description').textContent = editMode
+          ? 'Click on models to place anchors. Use 3D cursor for precise positioning.'
+          : 'Navigate the scene using orbit controls. Anchor markers are hidden.'
+
+        // Show/hide markers
+        if (editMode) {
+          anchorMarkerManager.show_all_markers()
+        } else {
+          anchorMarkerManager.hide_all_markers()
+          if (cursorEnabled) {
+            toggleCursor()
+          }
+        }
+      }
+
+      function toggleMode() {
+        setMode(editMode ? 'viewer' : 'edit')
+      }
+
+      // Cursor control
+      window.toggleCursor = function () {
+        cursorEnabled = !cursorEnabled
+
+        if (cursorEnabled) {
+          glimmer.viewer.enable_3d_cursor()
+          document.getElementById('cursor-btn-text').textContent = '🚫 Disable 3D Cursor'
+          document.getElementById('cursor-status').style.display = 'flex'
+          document.getElementById('cursor-pos').textContent = 'Move mouse over models'
+        } else {
+          glimmer.viewer.disable_3d_cursor()
+          document.getElementById('cursor-btn-text').textContent = '🎯 Enable 3D Cursor'
+          document.getElementById('cursor-status').style.display = 'none'
+          document.getElementById('cursor-pos').textContent = '-'
+        }
+      }
+
+      // Marker management
+      function addMarkerAtPosition(position) {
+        const id = `marker-${Date.now()}`
+        const marker = {
+          id,
+          position: position.clone(),
+        }
+        markers.set(id, marker)
+
+        anchorMarkerManager.add_marker({
+          id,
+          position,
+        })
+
+        updateMarkerList()
+      }
+
+      window.addRandomMarker = function () {
+        const radius = 5
+        const position = new THREE.Vector3(
+          (Math.random() - 0.5) * radius,
+          Math.random() * 3,
+          (Math.random() - 0.5) * radius
+        )
+        addMarkerAtPosition(position)
+      }
+
+      function selectMarker(id) {
+        selectedMarkerId = id
+        const marker = anchorMarkerManager.get_marker(id)
+        if (marker) {
+          anchorMarkerManager.select_marker(marker)
+          document.getElementById('selected-marker').textContent = id
+          updateMarkerList()
+        }
+      }
+
+      function deleteMarker(id) {
+        markers.delete(id)
+        anchorMarkerManager.remove_marker(id)
+        if (selectedMarkerId === id) {
+          selectedMarkerId = null
+          document.getElementById('selected-marker').textContent = 'None'
+        }
+        updateMarkerList()
+      }
+
+      window.clearMarkers = function () {
+        markers.clear()
+        anchorMarkerManager.clear_markers()
+        selectedMarkerId = null
+        document.getElementById('selected-marker').textContent = 'None'
+        updateMarkerList()
+      }
+
+      function updateMarkerList() {
+        const list = document.getElementById('marker-list')
+        document.getElementById('marker-count').textContent = markers.size
+
+        if (markers.size === 0) {
+          list.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-state-icon">📍</div>
+              <p>No markers yet. Add one to get started!</p>
+            </div>
+          `
+          return
+        }
+
+        list.innerHTML = Array.from(markers.entries())
+          .map(
+            ([id, marker]) => `
+          <div class="marker-item ${selectedMarkerId === id ? 'selected' : ''}" onclick="selectMarker('${id}')">
+            <div class="marker-info">
+              <div class="marker-id">${id}</div>
+              <div class="marker-pos">[${marker.position.x.toFixed(2)}, ${marker.position.y.toFixed(2)}, ${marker.position.z.toFixed(2)}]</div>
+            </div>
+            <div class="marker-actions">
+              <button class="icon-btn" onclick="event.stopPropagation(); deleteMarker('${id}')" title="Delete">
+                🗑️
+              </button>
+            </div>
+          </div>
+        `
+          )
+          .join('')
+      }
+
+      // Start
+      init()
+    </script>
+  </body>
+</html>
