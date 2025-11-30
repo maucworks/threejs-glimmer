@@ -6,6 +6,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls'
 import { Settings } from '../settings'
 import { Cursor3D } from '../utils/cursor_3d'
 import { OrbitController } from './orbit_controller'
+import { RaycastHelper } from './raycast_helper'
 export type AnimationCallback = (delta: number) => void
 import { log } from '../utils/log'
 
@@ -48,13 +49,13 @@ export class Viewer extends EventTarget {
 
   private container: HTMLElement
   private orbit_controller: OrbitController
+  private raycast_helper: RaycastHelper
   // private pmremGenerator: THREE.PMREMGenerator;
   private _resize_handler = () => this.onWindowResize()
   // animation mixers for loaded models
   private clock = new THREE.Clock()
   private animation_callbacks: Set<AnimationCallback> = new Set()
   private animation_mixers: Set<THREE.AnimationMixer> = new Set()
-  private raycaster: THREE.Raycaster = new THREE.Raycaster()
   private cursor_3d?: Cursor3D
   private _cursor_3d_mouse_handler?: (event: MouseEvent) => void
 
@@ -87,6 +88,8 @@ export class Viewer extends EventTarget {
     this.controls.enableDamping = false
     // Create orbit controller
     this.orbit_controller = new OrbitController(this.camera, this.controls, this.renderer, this.scene)
+    // Create raycast helper
+    this.raycast_helper = new RaycastHelper(this.camera, this.renderer.domElement, this.scene.children)
     // Setup camera orbit animation user interaction
     this._setup_orbit_animation_user_override()
     // Handle window resizing
@@ -297,19 +300,7 @@ export class Viewer extends EventTarget {
    * @returns First intersection result, or null if no hit
    */
   public raycast_from_event(event: MouseEvent, objects?: THREE.Object3D[]): THREE.Intersection | null {
-    const rect = this.renderer.domElement.getBoundingClientRect()
-    const mouse = new THREE.Vector2()
-    mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1
-    mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1
-
-    this.raycaster.setFromCamera(mouse, this.camera)
-    const targets = objects ?? this.scene.children
-    const intersections = this.raycaster.intersectObjects(targets, true)
-
-    // Filter out non-mesh objects (like helpers, lights, etc.)
-    const valid_intersections = intersections.filter((i) => (i.object as THREE.Mesh).isMesh)
-
-    return valid_intersections.length > 0 ? valid_intersections[0] : null
+    return this.raycast_helper.raycast_from_event(event, objects, true)
   }
 
   /**
