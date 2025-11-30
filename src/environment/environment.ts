@@ -93,7 +93,7 @@ export class Environment extends EventTarget {
       const glimmer_error = new GlimmerError(
         `Failed to update environment: ${error instanceof Error ? error.message : error}`,
         'Environment',
-        ERROR_CODES.HDR_LOAD_FAILED,
+        ERROR_CODES.ENVIRONMENT_UPDATE_FAILED,
         { type, url, error }
       )
 

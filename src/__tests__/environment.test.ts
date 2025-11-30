@@ -190,7 +190,7 @@ describe('Environment Error Handling', () => {
       const event_detail = listener.mock.calls[0][0].detail
       expect(event_detail.error).toBeDefined()
       expect(event_detail.error.component).toBe('Environment')
-      expect(event_detail.error.code).toBe('HDR_LOAD_FAILED')
+      expect(event_detail.error.code).toBe('ENVIRONMENT_UPDATE_FAILED')
     })
 
     it('should emit textureloaded event when HDR loads successfully', async () => {

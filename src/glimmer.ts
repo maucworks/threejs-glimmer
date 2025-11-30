@@ -10,9 +10,11 @@ import { GlimmerError, ERROR_CODES } from './utils/error'
  *
  * Events:
  * - 'ready': Fired when initialization completes successfully
+ *   detail: {}
  * - 'error': Fired when an error occurs during initialization
  *   detail: { error: GlimmerError }
  * - 'dispose': Fired when the viewer is disposed
+ *   detail: {}
  */
 export class Glimmer extends EventTarget {
   settings: Settings
@@ -51,12 +53,12 @@ export class Glimmer extends EventTarget {
       this.sun.update()
 
       // Emit ready event
-      this.dispatchEvent(new CustomEvent('ready'))
+      this.dispatchEvent(new CustomEvent('ready', { detail: {} }))
     } catch (error) {
       const glimmer_error = new GlimmerError(
         `Failed to initialize Glimmer: ${error instanceof Error ? error.message : error}`,
         'Glimmer',
-        ERROR_CODES.RENDERER_INIT_FAILED,
+        ERROR_CODES.INITIALIZATION_FAILED,
         { error }
       )
 
@@ -78,6 +80,6 @@ export class Glimmer extends EventTarget {
     this.viewer?.dispose()
 
     // Emit dispose event
-    this.dispatchEvent(new CustomEvent('dispose'))
+    this.dispatchEvent(new CustomEvent('dispose', { detail: {} }))
   }
 }

@@ -27,7 +27,9 @@ export interface LoadedModel {
  * - 'camerachange': Fired when camera position/target changes
  *   detail: { position: THREE.Vector3, target: THREE.Vector3 }
  * - 'orbitstart': Fired when user starts orbiting
+ *   detail: {}
  * - 'orbitstop': Fired when user stops orbiting
+ *   detail: {}
  *
  * Usage:
  * ```typescript
@@ -342,14 +344,14 @@ export class Viewer extends EventTarget {
       }
 
       // Emit orbitstart event
-      this.dispatchEvent(new CustomEvent('orbitstart'))
+      this.dispatchEvent(new CustomEvent('orbitstart', { detail: {} }))
     })
 
     this.controls.addEventListener('end', () => {
       this.schedule_camera_orbit_restart()
 
       // Emit orbitstop event
-      this.dispatchEvent(new CustomEvent('orbitstop'))
+      this.dispatchEvent(new CustomEvent('orbitstop', { detail: {} }))
     })
 
     // Emit camerachange on camera position/target change

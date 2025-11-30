@@ -6,7 +6,7 @@ import { log } from '../utils/log'
  * Settings singleton with event-based updates.
  */
 export class Settings extends EventTarget {
-  private static instance: Settings
+  private static instance: Settings | undefined
 
   private settings: SettingsType
 
@@ -52,7 +52,7 @@ export class Settings extends EventTarget {
   public static reset(): void {
     if (Settings.instance) {
       // Clear any event listeners by creating a new instance internally
-      Settings.instance = undefined as any
+      Settings.instance = undefined
     }
   }
   /*

@@ -6,7 +6,24 @@ import { ModelLoader } from './model_loader'
 import { Viewer } from '../viewer'
 import { log } from '../utils/log'
 
-export class ModelManager {
+/**
+ * ModelManager - Manages loading, updating, and removing models from the scene
+ *
+ * Events:
+ * - 'loading': Fired when starting to load a model
+ *   detail: { url: string }
+ * - 'loaded': Fired when a model successfully loads
+ *   detail: { url: string, model: Model }
+ * - 'modeladded': Fired when a model is added to the scene
+ *   detail: { url: string, model: Model }
+ * - 'modelremoved': Fired when a model is removed from the scene
+ *   detail: { url: string }
+ * - 'modelupdated': Fired when a model's settings are updated
+ *   detail: { url: string, model: Model }
+ * - 'error': Fired when a model operation fails
+ *   detail: { error: GlimmerError }
+ */
+export class ModelManager extends EventTarget {
   // private scene: THREE.Scene
   public ready: Promise<void>
   public models: Map<string, Model> = new Map() // Map to track loaded models by URL
@@ -15,6 +32,7 @@ export class ModelManager {
   private settings: Settings
 
   constructor(viewer: Viewer, settings: Settings) {
+    super() // EventTarget
     this.viewer = viewer
     this.loader = new ModelLoader()
     // this.scene = viewer.scene
@@ -78,10 +96,31 @@ export class ModelManager {
    */
   private async load_model(model_settings: ModelSettingsType): Promise<void> {
     try {
+      // Emit loading event
+      this.dispatchEvent(
+        new CustomEvent('loading', {
+          detail: { url: model_settings.url },
+        })
+      )
+
       const model = new Model(this.viewer, this.loader, model_settings)
       await model.load()
       // Add model to tracking map
       this.models.set(model_settings.url, model)
+
+      // Emit loaded event
+      this.dispatchEvent(
+        new CustomEvent('loaded', {
+          detail: { url: model_settings.url, model },
+        })
+      )
+
+      // Emit modeladded event
+      this.dispatchEvent(
+        new CustomEvent('modeladded', {
+          detail: { url: model_settings.url, model },
+        })
+      )
     } catch (error) {
       log.error(`Failed to load model from ${model_settings.url}:`, error)
       throw new Error(
@@ -132,6 +171,13 @@ export class ModelManager {
         settings.threshold_edges.line_width ?? 1
       )
     }
+
+    // Emit modelupdated event
+    this.dispatchEvent(
+      new CustomEvent('modelupdated', {
+        detail: { url: settings.url, model },
+      })
+    )
   }
 
   /**
@@ -143,6 +189,13 @@ export class ModelManager {
     if (model) {
       model.remove()
       this.models.delete(url)
+
+      // Emit modelremoved event
+      this.dispatchEvent(
+        new CustomEvent('modelremoved', {
+          detail: { url },
+        })
+      )
     }
   }
 
