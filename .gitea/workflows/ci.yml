@@ -46,9 +46,9 @@ jobs:
       - name: Check if version changed
         id: version_check
         run: |
-          CURRENT_VERSION=$(jq -r .version package.json)
+          CURRENT_VERSION=$(node -p "require('./package.json').version")
           git checkout HEAD~1 -- package.json 2>/dev/null || echo '{"version":"0.0.0"}' > package.json.old
-          PREVIOUS_VERSION=$(jq -r .version package.json)
+          PREVIOUS_VERSION=$(node -p "require('./package.json').version")
           git checkout HEAD -- package.json
           
           echo "current=$CURRENT_VERSION" >> $GITHUB_OUTPUT
