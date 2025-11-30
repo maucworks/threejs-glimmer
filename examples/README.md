@@ -12,6 +12,7 @@ Then open:
 - Presentation Mode: http://localhost:5173/examples/story-demo.html
 - Authoring Mode: http://localhost:5173/examples/story-authoring-demo.html
 - 3D Annotation Edit Mode: http://localhost:5173/examples/3d-annotation-edit-mode-demo.html
+- Section Box Demo: http://localhost:5173/examples/section-box-demo.html
 
 ### Option 2: Static File Server
 ```bash
@@ -75,6 +76,26 @@ Features:
 4. Click markers to select them (turns green)
 5. Press Delete to remove selected marker
 6. Toggle back to "👁️ Viewer" mode to hide markers
+
+### 🔪 Section Box Demo (`section-box-demo.html`)
+**Section cutting** - Interactive architectural section box for 3D models
+
+Features:
+- **Interactive Section Box** - Bounding box with 6 draggable handles
+- **CSG INTERSECTION** - Shows only geometry inside the box
+- **Color-Coded Handles** - Red (X), Green (Y), Blue (Z) for intuitive axis control
+- **Edit Mode** - Toggle interactive handle visibility
+- **Live Preview** - Real-time bounds adjustment with drag feedback
+- **Model Fitting** - Auto-fit section box to model bounds
+- **Section Persistence** - Save section box state to story slides
+
+#### Section Box Workflow:
+1. Click "Enter Edit Mode" to show drag handles
+2. Drag colored handles to adjust section box bounds (RGB = XYZ axes)
+3. Click "Apply Section Cut" to perform CSG intersection
+4. View sectioned model with internal geometry visible
+5. Click "Clear Section" to restore original model
+6. Section box state can be saved per story slide
 
 ### 🧹 Story Demo (Clean) (`story-demo-clean.html`)
 Minimal UI version for embedding
@@ -179,6 +200,8 @@ examples/
 ├── demo-story.json                # Example story data
 ├── story-demo.html                # Presentation mode
 ├── story-authoring-demo.html      # Authoring mode
+├── 3d-annotation-edit-mode-demo.html  # Annotation editing
+├── section-box-demo.html          # Section box cutting
 ├── story-demo-clean.html          # Minimal UI
 └── story-demo-dev.html            # Development version
 ```
