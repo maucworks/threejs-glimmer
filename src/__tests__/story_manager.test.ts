@@ -269,9 +269,9 @@ describe('StoryManager', () => {
       expect(glimmer.settings.get('environment').type).toBe('sky')
     })
 
-    it('should emit storySlideChange event', () => {
+    it('should emit slidechange event', () => {
       const listener = vi.fn()
-      glimmer.settings.addEventListener('storySlideChange', listener)
+      story_manager.addEventListener('slidechange', listener)
       
       story_manager.goto(1)
       
@@ -311,6 +311,38 @@ describe('StoryManager', () => {
       
       const annotations_2d = container.querySelectorAll('.glimmer-annotation-2d')
       expect(annotations_2d.length).toBe(0)
+    })
+
+    it('should sanitize HTML content to prevent XSS attacks', () => {
+      const xss_story: StoryType = {
+        version: '1.0.0',
+        title: 'XSS Test',
+        description: 'Test XSS protection',
+        slides: [
+          {
+            id: 'xss-test',
+            settings: { environment: { type: 'none', transparent: false }, models: [] },
+            camera: { position: [0, 0, 10], target: [0, 0, 0] },
+            annotations: [
+              {
+                type: '2d',
+                position: [50, 50, 0],
+                content: '<img src=x onerror="alert(\'XSS\')">'
+              }
+            ]
+          }
+        ]
+      }
+      
+      const xss_manager = new StoryManager(glimmer, xss_story)
+      const annotation_el = container.querySelector('.glimmer-annotation-2d')
+      
+      // DOMPurify should strip the onerror attribute
+      expect(annotation_el?.innerHTML).toBe('<img src="x">')
+      expect(annotation_el?.innerHTML).not.toContain('onerror')
+      expect(annotation_el?.innerHTML).not.toContain('alert')
+      
+      xss_manager.dispose()
     })
   })
 

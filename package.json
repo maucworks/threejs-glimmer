@@ -45,6 +45,8 @@
     "url": "https://gitlab.mauc.nl/mauc/glimmer/-/issues"
   },
   "dependencies": {
+    "@types/dompurify": "^3.0.5",
+    "dompurify": "^3.3.0",
     "three": "^0.175.0",
     "uuid": "^11.1.0",
     "zod": "^3.24.3"

@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import DOMPurify from 'dompurify'
 import type { Glimmer } from '../glimmer'
 import { StorySchema, StorySlideSchema, type StoryType, type StorySlideType, type AnnotationType } from './schema'
 import { log } from '../utils/log'
@@ -6,8 +7,12 @@ import { log } from '../utils/log'
 /**
  * StoryManager orchestrates state-based 3D scene transitions for narrative experiences.
  * Integrates with Glimmer's reactive Settings system to create slide-based presentations.
+ * 
+ * Events:
+ * - 'slidechange': Fired when navigating to a new slide
+ *   detail: { index: number, prev_index: number, slide: StorySlideType, total: number }
  */
-export class StoryManager {
+export class StoryManager extends EventTarget {
   private glimmer: Glimmer
   private story: StoryType
   private current_index: number = 0
@@ -26,6 +31,8 @@ export class StoryManager {
    * @param story Story object or JSON string
    */
   constructor(glimmer: Glimmer, story: StoryType | string) {
+    super() // EventTarget
+    
     this.glimmer = glimmer
     
     // Parse and validate story
@@ -113,8 +120,8 @@ export class StoryManager {
     this._render_annotations(slide.annotations || [])
     
     // Emit custom event for external listeners
-    this.glimmer.settings.dispatchEvent(
-      new CustomEvent('storySlideChange', {
+    this.dispatchEvent(
+      new CustomEvent('slidechange', {
         detail: {
           index: this.current_index,
           prev_index,
@@ -325,7 +332,8 @@ export class StoryManager {
   private _create_2d_annotation(annotation: AnnotationType): void {
     const el = document.createElement('div')
     el.className = 'glimmer-annotation-2d'
-    el.innerHTML = annotation.content
+    // Sanitize HTML content to prevent XSS attacks
+    el.innerHTML = DOMPurify.sanitize(annotation.content)
     el.style.position = 'absolute'
     el.style.pointerEvents = 'auto'
     

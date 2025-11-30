@@ -214,28 +214,18 @@
       story_manager.register_home('Home')
 
       // Update UI on slide change
-      window.addEventListener('storySlideChange', (event) => {
-        const { current_slide, total_slides, slide } = event.detail
+      story_manager.addEventListener('slidechange', (event) => {
+        const { index, total, slide } = event.detail
         
         document.getElementById('slide-title').textContent = slide.title
         document.getElementById('slide-description').textContent = slide.description
-        document.getElementById('current-slide').textContent = current_slide + 1
-        document.getElementById('total-slides').textContent = total_slides
+        document.getElementById('current-slide').textContent = index + 1
+        document.getElementById('total-slides').textContent = total
 
         // Update button states
-        document.getElementById('btn-prev').disabled = current_slide === 0
-        document.getElementById('btn-next').disabled = current_slide === total_slides - 1
+        document.getElementById('btn-prev').disabled = index === 0
+        document.getElementById('btn-next').disabled = index === total - 1
       })
-
-      // Initial UI update
-      const initial_event = new CustomEvent('storySlideChange', {
-        detail: {
-          current_slide: 0,
-          total_slides: story_data.slides.length,
-          slide: story_data.slides[0]
-        }
-      })
-      window.dispatchEvent(initial_event)
 
       // Remove loading message
       document.querySelector('.loading').remove()
