@@ -7,7 +7,7 @@ describe('Settings', () => {
 
   beforeEach(() => {
     // Reset singleton instance between tests
-    ;(Settings as any).instance = undefined
+    Settings.reset()
   })
 
   it('should initialize with default values when empty partial provided', () => {
@@ -26,6 +26,7 @@ describe('Settings', () => {
     const initial_settings: Partial<SettingsType> = {
       environment: {
         type: 'hdr',
+        transparent: false,
         url: '/test.hdr',
         sun: {
           intensity: 2.5,
@@ -48,7 +49,8 @@ describe('Settings', () => {
   it('should preserve nested environment defaults when partially overridden', () => {
     const initial_settings: Partial<SettingsType> = {
       environment: {
-        type: 'sky'
+        type: 'sky',
+        transparent: false
         // sun not provided - should use defaults
       }
     }
@@ -61,11 +63,12 @@ describe('Settings', () => {
   })
 
   it('should update existing settings', () => {
-    settings = Settings.use({ environment: { type: 'none' } })
+    settings = Settings.use({ environment: { type: 'none', transparent: false } })
     
     settings.update({ 
       environment: { 
         type: 'hdr',
+        transparent: false,
         sun: {
           intensity: 3,
           color: 0x00ff00,
@@ -82,14 +85,14 @@ describe('Settings', () => {
 
   it('should export and import settings as JSON', () => {
     const initial_settings: Partial<SettingsType> = {
-      environment: { type: 'sky' }
+      environment: { type: 'sky', transparent: false }
     }
     
     settings = Settings.use(initial_settings)
     const exported_json = settings.export()
     
     // Create new instance and import
-    ;(Settings as any).instance = undefined
+    Settings.reset()
     const new_settings = Settings.use({})
     new_settings.import(exported_json)
     
@@ -107,7 +110,7 @@ describe('Settings', () => {
       event_detail = (event as CustomEvent).detail
     })
     
-    settings.update({ environment: { type: 'hdr' } })
+    settings.update({ environment: { type: 'hdr', transparent: false } })
     
     expect(event_fired).toBe(true)
     expect(event_detail.environment.type).toBe('hdr')
@@ -119,6 +122,7 @@ describe('Settings', () => {
       models: [
         {
           url: 'complex-model.glb',
+          shadow: false,
           color: 0x123456,
           conditional_edges: {
             color: 0xaabbcc,
@@ -155,7 +159,7 @@ describe('Settings', () => {
     settings.addEventListener('update', () => { listener1_fired = true })
     settings.addEventListener('update', () => { listener2_fired = true })
     
-    settings.update({ environment: { type: 'room' } })
+    settings.update({ environment: { type: 'room', transparent: false } })
     
     expect(listener1_fired).toBe(true)
     expect(listener2_fired).toBe(true)
@@ -165,6 +169,7 @@ describe('Settings', () => {
     const invalid_settings = {
       environment: {
         type: 'hdr',
+        transparent: false,
         url: null as any, // Invalid - should be string
         sun: undefined as any
       }
@@ -185,10 +190,23 @@ describe('Settings', () => {
 
   it('should handle singleton pattern correctly', () => {
     const instance1 = Settings.use({})
-    const instance2 = Settings.use({ environment: { type: 'hdr' } })
+    const instance2 = Settings.use({ environment: { type: 'hdr', transparent: false } })
     
     // Should return the same instance (singleton)
     expect(instance1).toBe(instance2)
     expect(instance1.get('environment').type).toBe('hdr') // Latest settings are used
+  })
+
+  it('should reset singleton instance', () => {
+    const instance1 = Settings.use({ environment: { type: 'sky', transparent: false } })
+    expect(instance1.get('environment').type).toBe('sky')
+    
+    // Reset
+    Settings.reset()
+    
+    // New instance should have defaults
+    const instance2 = Settings.use({})
+    expect(instance2).not.toBe(instance1)
+    expect(instance2.get('environment').type).toBe('none') // default
   })
 })

@@ -44,6 +44,17 @@ export class Settings extends EventTarget {
     }
     return Settings.instance
   }
+
+  /**
+   * Reset the singleton instance (primarily for testing)
+   * WARNING: This will invalidate all existing references to the Settings instance
+   */
+  public static reset(): void {
+    if (Settings.instance) {
+      // Clear any event listeners by creating a new instance internally
+      Settings.instance = undefined as any
+    }
+  }
   /*
    * Settings Management
    */
@@ -55,6 +66,11 @@ export class Settings extends EventTarget {
     const updated_settings = SettingsSchema.parse({
       ...this.settings,
       ...new_settings,
+      environment: {
+        ...this.settings.environment,
+        ...(new_settings.environment || {}),
+      },
+      models: new_settings.models !== undefined ? new_settings.models : this.settings.models,
     })
 
     this.settings = updated_settings
