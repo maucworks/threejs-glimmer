@@ -12,19 +12,19 @@ vi.mock('../model/model', () => ({
     set_color: vi.fn(),
     add_conditional_edges: vi.fn(),
     add_threshold_edges: vi.fn(),
-    remove: vi.fn()
-  }))
+    remove: vi.fn(),
+  })),
 }))
 
 vi.mock('../model/model_loader', () => ({
-  ModelLoader: vi.fn(() => ({}))
+  ModelLoader: vi.fn(() => ({})),
 }))
 
 vi.mock('../utils/log', () => ({
   log: {
     info: vi.fn(),
-    error: vi.fn()
-  }
+    error: vi.fn(),
+  },
 }))
 
 describe('ModelManager Error Boundaries', () => {
@@ -40,27 +40,27 @@ describe('ModelManager Error Boundaries', () => {
     mockModels = [
       {
         url: 'model1.glb',
-        color: 0xff0000
+        color: 0xff0000,
       },
       {
         url: 'model2.glb',
         conditional_edges: {
           color: 0x00ff00,
-          line_width: 2
-        }
-      }
+          line_width: 2,
+        },
+      },
     ]
 
     mockViewer = {
       scene: {
         add: vi.fn(),
-        remove: vi.fn()
-      }
+        remove: vi.fn(),
+      },
     } as any
 
     mockSettings = {
       addEventListener: vi.fn(),
-      get: vi.fn(() => [])
+      get: vi.fn(() => []),
     } as any
 
     modelManager = new ModelManager(mockViewer, mockSettings)
@@ -70,14 +70,14 @@ describe('ModelManager Error Boundaries', () => {
     it('should handle model load failures gracefully', async () => {
       // Mock Model constructor to throw error during load
       const mockModel = {
-        load: vi.fn().mockRejectedValue(new Error('GLTF loading failed'))
+        load: vi.fn().mockRejectedValue(new Error('GLTF loading failed')),
       }
       ;(Model as any).mockImplementation(() => mockModel)
 
       // Simulate trying to update models with a single model
-      await expect(
-        (modelManager as any).update_models([{ url: 'failing-model.glb' }])
-      ).rejects.toThrow('Failed to update models: Failed to load model from failing-model.glb: GLTF loading failed')
+      await expect((modelManager as any).update_models([{ url: 'failing-model.glb' }])).rejects.toThrow(
+        'Failed to update models: Failed to load model from failing-model.glb: GLTF loading failed'
+      )
 
       expect(mockModel.load).toHaveBeenCalled()
     })
@@ -88,20 +88,20 @@ describe('ModelManager Error Boundaries', () => {
         throw new Error('Model constructor failed')
       })
 
-      await expect(
-        (modelManager as any).update_models([{ url: 'failing-model.glb' }])
-      ).rejects.toThrow('Failed to update models: Failed to load model from failing-model.glb: Model constructor failed')
+      await expect((modelManager as any).update_models([{ url: 'failing-model.glb' }])).rejects.toThrow(
+        'Failed to update models: Failed to load model from failing-model.glb: Model constructor failed'
+      )
     })
 
     it('should handle non-Error exceptions in model loading', async () => {
       const mockModel = {
-        load: vi.fn().mockRejectedValue('String error message')
+        load: vi.fn().mockRejectedValue('String error message'),
       }
       ;(Model as any).mockImplementation(() => mockModel)
 
-      await expect(
-        (modelManager as any).update_models([{ url: 'failing-model.glb' }])
-      ).rejects.toThrow('Failed to update models: Failed to load model from failing-model.glb: String error message')
+      await expect((modelManager as any).update_models([{ url: 'failing-model.glb' }])).rejects.toThrow(
+        'Failed to update models: Failed to load model from failing-model.glb: String error message'
+      )
     })
 
     it('should successfully load valid models', async () => {
@@ -110,13 +110,11 @@ describe('ModelManager Error Boundaries', () => {
         set_color: vi.fn(),
         add_conditional_edges: vi.fn(),
         add_threshold_edges: vi.fn(),
-        remove: vi.fn()
+        remove: vi.fn(),
       }
       ;(Model as any).mockImplementation(() => mockModel)
 
-      await expect(
-        (modelManager as any).update_models([{ url: 'valid-model.glb' }])
-      ).resolves.not.toThrow()
+      await expect((modelManager as any).update_models([{ url: 'valid-model.glb' }])).resolves.not.toThrow()
 
       expect(mockModel.load).toHaveBeenCalled()
       expect(modelManager.models.has('valid-model.glb')).toBe(true)
@@ -132,21 +130,18 @@ describe('ModelManager Error Boundaries', () => {
           // First model succeeds
           return {
             load: vi.fn().mockResolvedValue(undefined),
-            remove: vi.fn()
+            remove: vi.fn(),
           }
         } else {
           // Second model fails
           return {
-            load: vi.fn().mockRejectedValue(new Error('Second model failed'))
+            load: vi.fn().mockRejectedValue(new Error('Second model failed')),
           }
         }
       })
 
       await expect(
-        (modelManager as any).update_models([
-          { url: 'good-model.glb' },
-          { url: 'bad-model.glb' }
-        ])
+        (modelManager as any).update_models([{ url: 'good-model.glb' }, { url: 'bad-model.glb' }])
       ).rejects.toThrow('Failed to update models: Failed to load model from bad-model.glb: Second model failed')
     })
 
@@ -155,12 +150,10 @@ describe('ModelManager Error Boundaries', () => {
       const originalModels = mockModels
       const malformedModels = [
         { url: null }, // Invalid model setting
-        { url: 'valid.glb' }
+        { url: 'valid.glb' },
       ] as any
 
-      await expect(
-        (modelManager as any).update_models(malformedModels)
-      ).rejects.toThrow('Failed to update models:')
+      await expect((modelManager as any).update_models(malformedModels)).rejects.toThrow('Failed to update models:')
     })
   })
 
@@ -196,7 +189,7 @@ describe('ModelManager Error Boundaries', () => {
         set_color: vi.fn(),
         add_conditional_edges: vi.fn(),
         add_threshold_edges: vi.fn(),
-        remove: vi.fn()
+        remove: vi.fn(),
       }
 
       const modelSettings = {
@@ -205,21 +198,21 @@ describe('ModelManager Error Boundaries', () => {
         conditional_edges: {
           color: 0x00ff00,
           line_width: 2,
-          threshold_angle: 45
-        }
+          threshold_angle: 45,
+        },
       }
 
       expect(() => {
-        (modelManager as any).update_model(mockModel, modelSettings)
+        ;(modelManager as any).update_model(mockModel, modelSettings)
       }).not.toThrow()
 
       expect(mockModel.set_color).toHaveBeenCalledWith(0xff0000)
       expect(mockModel.add_conditional_edges).toHaveBeenCalledWith(0x00ff00, 2, 45)
     })
 
-    it('should safely remove models even if they don\'t exist', () => {
+    it("should safely remove models even if they don't exist", () => {
       expect(() => {
-        (modelManager as any).remove_model('non-existent.glb')
+        ;(modelManager as any).remove_model('non-existent.glb')
       }).not.toThrow()
     })
   })

@@ -8,7 +8,7 @@ export const AnnotationSchema = z.object({
   type: z.enum(['2d', '3d']),
   position: z.tuple([z.number(), z.number(), z.number()]), // [x, y, z] in 3D world coordinates
   content: z.string(), // HTML for 2D, plain text for 3D
-  style: z.record(z.string()).optional() // CSS properties for 2D annotations
+  style: z.record(z.string()).optional(), // CSS properties for 2D annotations
 })
 
 export type AnnotationType = z.infer<typeof AnnotationSchema>
@@ -20,18 +20,18 @@ export const StorySlideSchema = z.object({
   id: z.string(),
   title: z.string().optional(),
   description: z.string().optional(),
-  
+
   // Glimmer settings to apply for this slide
   settings: SettingsSchema.partial(),
-  
+
   // Camera configuration
   camera: z.object({
     position: z.tuple([z.number(), z.number(), z.number()]),
-    target: z.tuple([z.number(), z.number(), z.number()])
+    target: z.tuple([z.number(), z.number(), z.number()]),
   }),
-  
+
   // Optional annotations
-  annotations: z.array(AnnotationSchema).optional()
+  annotations: z.array(AnnotationSchema).optional(),
 })
 
 export type StorySlideType = z.infer<typeof StorySlideSchema>
@@ -41,7 +41,7 @@ export type StorySlideType = z.infer<typeof StorySlideSchema>
  */
 export const TransitionSchema = z.object({
   duration: z.number().default(1000), // milliseconds
-  easing: z.string().default('linear') // 'linear' | 'ease-in-out' etc.
+  easing: z.string().default('linear'), // 'linear' | 'ease-in-out' etc.
 })
 
 export type TransitionType = z.infer<typeof TransitionSchema>
@@ -54,9 +54,9 @@ export const StorySchema = z.object({
   title: z.string(),
   description: z.string().optional(),
   slides: z.array(StorySlideSchema).min(1, 'Story must have at least one slide'),
-  
+
   // Optional: default transition settings (for future transitions)
-  transition: TransitionSchema.optional()
+  transition: TransitionSchema.optional(),
 })
 
 export type StoryType = z.infer<typeof StorySchema>

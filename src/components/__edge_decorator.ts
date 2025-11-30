@@ -1,12 +1,12 @@
-import * as THREE from "three";
-import * as BufferGeometryUtils from "three/examples/jsm/utils/BufferGeometryUtils";
-import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2";
-import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry";
-import { LineMaterial } from "three/examples/jsm/lines/LineMaterial";
-import { ConditionalEdgesGeometry } from "./conditional_lines/conditional_edges_geometry";
-import { ConditionalLineSegmentsGeometry } from "./conditional_lines/conditional_line_segments_geometry";
-import { ConditionalEdgesShader } from "../shaders/conditional_edges_shader";
-import { ConditionalLineMaterial } from "../shaders/conditional_line_material";
+import * as THREE from 'three'
+import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils'
+import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2'
+import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry'
+import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial'
+import { ConditionalEdgesGeometry } from './conditional_lines/conditional_edges_geometry'
+import { ConditionalLineSegmentsGeometry } from './conditional_lines/conditional_line_segments_geometry'
+import { ConditionalEdgesShader } from '../shaders/conditional_edges_shader'
+import { ConditionalLineMaterial } from '../shaders/conditional_line_material'
 
 /**
  * EdgeDecorator
@@ -30,21 +30,21 @@ export class EdgeDecorator {
     mesh: THREE.Mesh,
     thresholdAngle: number,
     color: THREE.Color | string | number,
-    linewidth = 1,
+    linewidth = 1
   ): LineSegments2 {
     // Extract raw edges from geometry
-    const edges = new THREE.EdgesGeometry(mesh.geometry, thresholdAngle);
-    const lsGeom = new LineSegmentsGeometry().fromEdgesGeometry(edges);
+    const edges = new THREE.EdgesGeometry(mesh.geometry, thresholdAngle)
+    const lsGeom = new LineSegmentsGeometry().fromEdgesGeometry(edges)
     const mat = new LineMaterial({
       color: color,
       linewidth,
-    });
-    const lines = new LineSegments2(lsGeom, mat);
-    lines.position.copy(mesh.position);
-    lines.rotation.copy(mesh.rotation);
-    lines.scale.copy(mesh.scale);
-    lines.userData.isEdge = true;
-    return lines;
+    })
+    const lines = new LineSegments2(lsGeom, mat)
+    lines.position.copy(mesh.position)
+    lines.rotation.copy(mesh.rotation)
+    lines.scale.copy(mesh.scale)
+    lines.userData.isEdge = true
+    return lines
   }
 
   /**
@@ -64,14 +64,14 @@ export class EdgeDecorator {
     mesh: THREE.Mesh,
     color: THREE.Color | string | number,
     linewidth = 1,
-    tresholdAngle = 2,
+    tresholdAngle = 2
   ): THREE.Object3D {
     // Clone and prepare geometry, remove unwanted attributes, merge vertices for stability
-    const group = new THREE.Group();
+    const group = new THREE.Group()
 
     // Thin line: uses custom conditional edge geometry and shader material
 
-    const condGeo = new ConditionalEdgesGeometry(mesh.geometry, tresholdAngle);
+    const condGeo = new ConditionalEdgesGeometry(mesh.geometry, tresholdAngle)
     // const condMat = new THREE.ShaderMaterial(ConditionalEdgesShader);
     // condMat.uniforms.diffuse.value.set(color as any);
     // const thin = new THREE.LineSegments(condGeo, condMat);
@@ -82,24 +82,20 @@ export class EdgeDecorator {
 
     // Thick line: uses custom geometry and material for fat line support
     // Type assertions are necessary due to custom class signatures
-    const thickGeom =
-      new ConditionalLineSegmentsGeometry().from_conditional_edges_geometry(
-        condGeo as any, // <-- Accepts custom attributes, OK for Three.js usage
-      ) as LineSegmentsGeometry;
+    const thickGeom = new ConditionalLineSegmentsGeometry().from_conditional_edges_geometry(
+      condGeo as any // <-- Accepts custom attributes, OK for Three.js usage
+    ) as LineSegmentsGeometry
     const thickMat = new ConditionalLineMaterial({
       color,
       linewidth,
-    });
+    })
     // LineSegments2 expects a LineMaterial, so we cast our custom material accordingly.
-    const thick = new LineSegments2(
-      thickGeom,
-      thickMat as unknown as LineMaterial,
-    );
+    const thick = new LineSegments2(thickGeom, thickMat as unknown as LineMaterial)
 
     // thick.position.copy(mesh.position);
     // thick.scale.copy(mesh.scale);
     // thick.rotation.copy(mesh.rotation);
-    group.add(thick);
-    return group;
+    group.add(thick)
+    return group
   }
 }

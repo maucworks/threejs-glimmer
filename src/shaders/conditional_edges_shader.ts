@@ -1,18 +1,18 @@
-import conditional_edge_vert from "./glsl/conditional_edge.vert?raw";
-import conditional_edge_frag from "./glsl/conditional_edge.frag?raw";
+import conditional_edge_vert from './glsl/conditional_edge.vert?raw'
+import conditional_edge_frag from './glsl/conditional_edge.frag?raw'
 
-import * as THREE from "three";
+import * as THREE from 'three'
 
 /**
  * ConditionalEdgesShader - A custom shader definition for conditional edges.
  */
 export const ConditionalEdgesShader: {
   uniforms: {
-    diffuse: { value: THREE.Color };
-    opacity: { value: number };
-  };
-  vertexShader: string;
-  fragmentShader: string;
+    diffuse: { value: THREE.Color }
+    opacity: { value: number }
+  }
+  vertexShader: string
+  fragmentShader: string
 } = {
   uniforms: {
     diffuse: {
@@ -26,4 +26,4 @@ export const ConditionalEdgesShader: {
   vertexShader: conditional_edge_vert,
 
   fragmentShader: conditional_edge_frag,
-};
+}

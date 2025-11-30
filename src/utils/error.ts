@@ -18,10 +18,10 @@ export class GlimmerError extends Error {
   ) {
     super(message)
     this.name = 'GlimmerError'
-    
+
     // Maintains proper stack trace for where error was thrown (V8 only)
     if (typeof (Error as any).captureStackTrace === 'function') {
-      (Error as any).captureStackTrace(this, GlimmerError)
+      ;(Error as any).captureStackTrace(this, GlimmerError)
     }
   }
 
@@ -35,7 +35,7 @@ export class GlimmerError extends Error {
       component: this.component,
       code: this.code,
       details: this.details,
-      stack: this.stack
+      stack: this.stack,
     }
   }
 
@@ -55,23 +55,23 @@ export const ERROR_CODES = {
   HDR_LOAD_FAILED: 'HDR_LOAD_FAILED',
   HDR_COMPILE_FAILED: 'HDR_COMPILE_FAILED',
   PMREM_INIT_FAILED: 'PMREM_INIT_FAILED',
-  
+
   // Model errors
   MODEL_LOAD_FAILED: 'MODEL_LOAD_FAILED',
   MODEL_NOT_FOUND: 'MODEL_NOT_FOUND',
   INVALID_MODEL_FORMAT: 'INVALID_MODEL_FORMAT',
-  
+
   // Viewer errors
   WEBGL_NOT_SUPPORTED: 'WEBGL_NOT_SUPPORTED',
   RENDERER_INIT_FAILED: 'RENDERER_INIT_FAILED',
-  
+
   // Story errors
   INVALID_STORY_JSON: 'INVALID_STORY_JSON',
   INVALID_SLIDE_INDEX: 'INVALID_SLIDE_INDEX',
-  
+
   // Settings errors
   INVALID_SETTINGS: 'INVALID_SETTINGS',
-  VALIDATION_FAILED: 'VALIDATION_FAILED'
+  VALIDATION_FAILED: 'VALIDATION_FAILED',
 } as const
 
-export type ErrorCode = typeof ERROR_CODES[keyof typeof ERROR_CODES]
+export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES]

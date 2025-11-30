@@ -21,7 +21,6 @@ export class GlimmerViewer extends HTMLElement {
     const config = this._parseDataBlock('config') || {}
     this.viewer = new Viewer(container, config.viewer)
     this._loadDeclarativeModels(config.models)
-
     ;(this as any).viewer = this.viewer
     this.dispatchEvent(new CustomEvent('ready', { detail: { viewer: this.viewer } }))
   }

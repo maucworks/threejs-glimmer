@@ -4,6 +4,7 @@ import type { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls'
 
 import { Settings } from '../settings'
+import { Cursor3D } from '../utils/cursor_3d'
 export type AnimationCallback = (delta: number) => void
 import { log } from '../utils/log'
 
@@ -53,6 +54,9 @@ export class Viewer extends EventTarget {
   private clock = new THREE.Clock()
   private animation_callbacks: Set<AnimationCallback> = new Set()
   private animation_mixers: Set<THREE.AnimationMixer> = new Set()
+  private raycaster: THREE.Raycaster = new THREE.Raycaster()
+  private cursor_3d?: Cursor3D
+  private _cursor_3d_mouse_handler?: (event: MouseEvent) => void
 
   /**
    * Create a new Viewer instance.
@@ -361,8 +365,89 @@ export class Viewer extends EventTarget {
     })
   }
 
+  /**
+   * Perform a raycast from a mouse event to intersect scene objects.
+   * @param event - Mouse event (click, mousemove, etc.)
+   * @param objects - Optional array of objects to raycast against (defaults to all scene children)
+   * @returns First intersection result, or null if no hit
+   */
+  public raycast_from_event(event: MouseEvent, objects?: THREE.Object3D[]): THREE.Intersection | null {
+    const rect = this.renderer.domElement.getBoundingClientRect()
+    const mouse = new THREE.Vector2()
+    mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1
+    mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1
+
+    this.raycaster.setFromCamera(mouse, this.camera)
+    const targets = objects ?? this.scene.children
+    const intersections = this.raycaster.intersectObjects(targets, true)
+
+    // Filter out non-mesh objects (like helpers, lights, etc.)
+    const valid_intersections = intersections.filter((i) => (i.object as THREE.Mesh).isMesh)
+
+    return valid_intersections.length > 0 ? valid_intersections[0] : null
+  }
+
+  /**
+   * Enable the 3D cursor for visualizing raycast positions.
+   * The cursor will update on mouse movement over the canvas.
+   * @param objects - Optional array of objects to raycast against
+   */
+  public enable_3d_cursor(objects?: THREE.Object3D[]): void {
+    if (!this.cursor_3d) {
+      this.cursor_3d = new Cursor3D(this.scene)
+    }
+    this.cursor_3d.enable()
+
+    // Setup mouse move handler
+    this._cursor_3d_mouse_handler = (event: MouseEvent) => {
+      const intersection = this.raycast_from_event(event, objects)
+      this.cursor_3d?.update(intersection)
+    }
+
+    this.renderer.domElement.addEventListener('mousemove', this._cursor_3d_mouse_handler)
+  }
+
+  /**
+   * Disable the 3D cursor.
+   */
+  public disable_3d_cursor(): void {
+    if (this.cursor_3d) {
+      this.cursor_3d.disable()
+    }
+
+    if (this._cursor_3d_mouse_handler) {
+      this.renderer.domElement.removeEventListener('mousemove', this._cursor_3d_mouse_handler)
+      this._cursor_3d_mouse_handler = undefined
+    }
+  }
+
+  /**
+   * Manually update the 3D cursor position from a mouse event.
+   * Only works if cursor is enabled.
+   * @param event - Mouse event
+   * @param objects - Optional array of objects to raycast against
+   */
+  public update_3d_cursor(event: MouseEvent, objects?: THREE.Object3D[]): void {
+    if (!this.cursor_3d?.enabled) return
+    const intersection = this.raycast_from_event(event, objects)
+    this.cursor_3d.update(intersection)
+  }
+
+  /**
+   * Get the 3D cursor instance for direct access (e.g., to change color).
+   * @returns Cursor3D instance or undefined if not created
+   */
+  public get_3d_cursor(): Cursor3D | undefined {
+    return this.cursor_3d
+  }
+
   public dispose(): void {
     this.stop_camera_orbit_animation()
+    this.disable_3d_cursor()
+    if (this.cursor_3d) {
+      this.cursor_3d.dispose()
+      this.cursor_3d = undefined
+    }
     window.removeEventListener('resize', this._resize_handler)
     // cancel main RAF by not requesting further frames; cannot easily cancel last requestAnimationFrame without id, so flag not needed
     // dispose mixers

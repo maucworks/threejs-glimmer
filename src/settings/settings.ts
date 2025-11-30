@@ -25,7 +25,7 @@ export class Settings extends EventTarget {
         },
         models: initial_settings.models || defaults.models,
       }
-      
+
       this.settings = SettingsSchema.parse(merged_settings)
 
       log.info('Settings initialized:', this.settings)

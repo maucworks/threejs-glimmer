@@ -84,7 +84,9 @@ export class ModelManager {
       this.models.set(model_settings.url, model)
     } catch (error) {
       log.error(`Failed to load model from ${model_settings.url}:`, error)
-      throw new Error(`Failed to load model from ${model_settings.url}: ${error instanceof Error ? error.message : error}`)
+      throw new Error(
+        `Failed to load model from ${model_settings.url}: ${error instanceof Error ? error.message : error}`
+      )
     }
   }
 
@@ -94,6 +96,20 @@ export class ModelManager {
    * @param settings - The updated settings for the model.
    */
   private update_model(model: Model, settings: ModelSettingsType): void {
+    // Update visibility
+    if (settings.visible !== undefined) {
+      model.set_visible(settings.visible)
+    }
+
+    // Update transforms
+    if (settings.position || settings.rotation || settings.scale !== undefined) {
+      model.set_transform({
+        position: settings.position,
+        rotation: settings.rotation,
+        scale: settings.scale,
+      })
+    }
+
     // Update color
     if (settings.color) {
       model.set_color(settings.color)

@@ -21,6 +21,13 @@ export const ModelSettingsSchema = z.object({
   url: z.string(),
   color: z.number().optional(),
   shadow: z.boolean().default(false),
+  visible: z.boolean().default(true).optional(),
+  position: z.tuple([z.number(), z.number(), z.number()]).optional(),
+  rotation: z.tuple([z.number(), z.number(), z.number()]).optional(),
+  scale: z
+    .union([z.number(), z.tuple([z.number(), z.number(), z.number()])])
+    .default(1)
+    .optional(),
   conditional_edges: z
     .object({
       color: z.number().optional(),

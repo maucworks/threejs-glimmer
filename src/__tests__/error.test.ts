@@ -3,12 +3,9 @@ import { GlimmerError, ERROR_CODES } from '../utils/error'
 
 describe('GlimmerError', () => {
   it('should create error with all properties', () => {
-    const error = new GlimmerError(
-      'Test error message',
-      'TestComponent',
-      ERROR_CODES.HDR_LOAD_FAILED,
-      { url: 'test.hdr' }
-    )
+    const error = new GlimmerError('Test error message', 'TestComponent', ERROR_CODES.HDR_LOAD_FAILED, {
+      url: 'test.hdr',
+    })
 
     expect(error.name).toBe('GlimmerError')
     expect(error.message).toBe('Test error message')
@@ -20,23 +17,16 @@ describe('GlimmerError', () => {
   })
 
   it('should create error without details', () => {
-    const error = new GlimmerError(
-      'Simple error',
-      'TestComponent',
-      ERROR_CODES.MODEL_NOT_FOUND
-    )
+    const error = new GlimmerError('Simple error', 'TestComponent', ERROR_CODES.MODEL_NOT_FOUND)
 
     expect(error.message).toBe('Simple error')
     expect(error.details).toBeUndefined()
   })
 
   it('should serialize to JSON', () => {
-    const error = new GlimmerError(
-      'Test error',
-      'TestComponent',
-      ERROR_CODES.INVALID_STORY_JSON,
-      { raw: 'invalid json' }
-    )
+    const error = new GlimmerError('Test error', 'TestComponent', ERROR_CODES.INVALID_STORY_JSON, {
+      raw: 'invalid json',
+    })
 
     const json = error.toJSON()
 
@@ -49,11 +39,7 @@ describe('GlimmerError', () => {
   })
 
   it('should format toString correctly', () => {
-    const error = new GlimmerError(
-      'Test error',
-      'Environment',
-      ERROR_CODES.HDR_COMPILE_FAILED
-    )
+    const error = new GlimmerError('Test error', 'Environment', ERROR_CODES.HDR_COMPILE_FAILED)
 
     const str = error.toString()
 
@@ -62,11 +48,7 @@ describe('GlimmerError', () => {
 
   it('should be catchable as Error', () => {
     const throwError = () => {
-      throw new GlimmerError(
-        'Thrown error',
-        'TestComponent',
-        ERROR_CODES.RENDERER_INIT_FAILED
-      )
+      throw new GlimmerError('Thrown error', 'TestComponent', ERROR_CODES.RENDERER_INIT_FAILED)
     }
 
     expect(throwError).toThrow(Error)
@@ -75,11 +57,7 @@ describe('GlimmerError', () => {
   })
 
   it('should have stack trace', () => {
-    const error = new GlimmerError(
-      'Test error',
-      'TestComponent',
-      ERROR_CODES.VALIDATION_FAILED
-    )
+    const error = new GlimmerError('Test error', 'TestComponent', ERROR_CODES.VALIDATION_FAILED)
 
     expect(error.stack).toBeDefined()
     expect(error.stack).toContain('GlimmerError')

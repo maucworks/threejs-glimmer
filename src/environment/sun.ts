@@ -6,7 +6,14 @@ import { SunSettingsType } from '../settings/schema'
 import { Environment } from './environment'
 import { ModelManager } from '../model'
 import { log } from '../utils/log'
-import { SHADOW_BASE_RESOLUTION, SHADOW_SCALE_DIVISOR, SHADOW_CAMERA_PADDING, SHADOW_BIAS, SHADOW_RADIUS, SHADOW_BLUR_SAMPLES } from '../utils/constants'
+import {
+  SHADOW_BASE_RESOLUTION,
+  SHADOW_SCALE_DIVISOR,
+  SHADOW_CAMERA_PADDING,
+  SHADOW_BIAS,
+  SHADOW_RADIUS,
+  SHADOW_BLUR_SAMPLES,
+} from '../utils/constants'
 
 export class Sun {
   private viewer: any
@@ -121,7 +128,7 @@ export class Sun {
 
   sun_create(): void {
     if (!this.sun_settings) return
-    
+
     // Remove the existing sun from the scene (if it exists)
     if (this.sun) {
       this.scene.remove(this.sun)
@@ -150,11 +157,11 @@ export class Sun {
     // return new THREE.Vector3(0, 1, 0).normalize(); // Default fallback direction
     // }
     if (!this.environment) {
-       log.warn('No environment map available.')
+      log.warn('No environment map available.')
       return new THREE.Vector3(0, 1, 0).normalize() // Default fallback direction
     }
     if (!this.environment.texture || !this.environment.texture.image) {
-       log.warn('No environment map texture found.')
+      log.warn('No environment map texture found.')
       return new THREE.Vector3(0, 1, 0).normalize() // Default fallback direction
     }
     const texture = this.environment.texture as THREE.Texture

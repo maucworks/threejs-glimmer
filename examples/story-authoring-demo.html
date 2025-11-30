@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Glimmer - Story Authoring Demo</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { 
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      overflow: hidden;
+    }
+    
+    .layout {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      height: 100vh;
+    }
+    
+    /* Sidebar */
+    .sidebar {
+      background: #1a1a1a;
+      color: #fff;
+      padding: 1.5rem;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      border-right: 1px solid #333;
+    }
+    
+    .sidebar h1 {
+      font-size: 1.4rem;
+      margin-bottom: 0.5rem;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    .sidebar h2 {
+      font-size: 0.9rem;
+      margin-top: 1.5rem;
+      margin-bottom: 0.75rem;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      font-weight: 600;
+    }
+    
+    /* Slide List */
+    .slide-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.625rem;
+    }
+    
+    .slide-item {
+      background: #242424;
+      padding: 1rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border: 2px solid transparent;
+      position: relative;
+    }
+    
+    .slide-item::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: transparent;
+      border-radius: 8px 0 0 8px;
+      transition: background 0.2s ease;
+    }
+    
+    .slide-item:hover {
+      background: #2a2a2a;
+      transform: translateX(2px);
+    }
+    
+    .slide-item.active {
+      border-color: #667eea;
+      background: #2d2548;
+    }
+    
+    .slide-item.active::before {
+      background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+    }
+    
+    .slide-item-header {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+    
+    .slide-item-number {
+      background: rgba(255, 255, 255, 0.1);
+      color: #667eea;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.25rem 0.5rem;
+      border-radius: 4px;
+      min-width: 2rem;
+      text-align: center;
+    }
+    
+    .slide-item-title {
+      font-weight: 600;
+      flex: 1;
+      font-size: 0.95rem;
+    }
+    
+    .slide-item-id {
+      font-size: 0.75rem;
+      color: #666;
+      font-family: 'Monaco', 'Courier New', monospace;
+    }
+    
+    .slide-item-actions {
+      margin-top: 0.75rem;
+      display: flex;
+      gap: 0.5rem;
+    }
+    
+    .slide-item-actions button {
+      flex: 1;
+      padding: 0.4rem;
+      font-size: 0.75rem;
+    }
+    
+    /* Buttons */
+    button {
+      padding: 0.625rem 1.25rem;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.2s ease;
+      font-size: 0.9rem;
+    }
+    
+    button:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+    
+    button:active:not(:disabled) {
+      transform: translateY(0);
+    }
+    
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    
+    .btn-primary {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+    
+    .btn-success {
+      background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+      color: white;
+    }
+    
+    .btn-danger {
+      background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+      color: white;
+    }
+    
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.1);
+      color: white;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    
+    .btn-secondary:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.15);
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+    
+    /* Viewer */
+    #viewer-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: #000;
+    }
+    
+    /* Controls Overlay */
+    .controls-overlay {
+      position: absolute;
+      bottom: 1rem;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 0.5rem;
+      background: rgba(0, 0, 0, 0.7);
+      padding: 1rem;
+      border-radius: 8px;
+      z-index: 100;
+    }
+    
+    /* Status */
+    .status {
+      background: #242424;
+      padding: 1rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      border: 1px solid #333;
+    }
+    
+    .status-label {
+      color: #888;
+      margin-right: 0.5rem;
+      font-size: 0.85rem;
+    }
+    
+    .status-value {
+      color: #667eea;
+      font-weight: 700;
+    }
+    
+    .info-panel {
+      background: #242424;
+      padding: 1rem;
+      border-radius: 8px;
+      border: 1px solid #333;
+      font-size: 0.85rem;
+      line-height: 1.6;
+    }
+    
+    .info-panel strong {
+      color: #667eea;
+    }
+    
+    /* Export Modal */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(8px);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      animation: fadeIn 0.2s ease;
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    
+    .modal.active {
+      display: flex;
+    }
+    
+    .modal-content {
+      background: #1a1a1a;
+      color: #fff;
+      padding: 2rem;
+      border-radius: 12px;
+      max-width: 700px;
+      width: 90%;
+      max-height: 80vh;
+      overflow-y: auto;
+      border: 1px solid #333;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+      animation: slideUp 0.3s ease;
+    }
+    
+    @keyframes slideUp {
+      from { 
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to { 
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    
+    .modal-content h2 {
+      margin-bottom: 1.5rem;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    .modal-content textarea {
+      width: 100%;
+      min-height: 450px;
+      background: #0d0d0d;
+      color: #e0e0e0;
+      border: 1px solid #333;
+      border-radius: 8px;
+      padding: 1.25rem;
+      font-family: 'Monaco', 'Courier New', monospace;
+      font-size: 0.85rem;
+      line-height: 1.5;
+      resize: vertical;
+    }
+    
+    .modal-content textarea:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+    
+    .modal-actions {
+      margin-top: 1.5rem;
+      display: flex;
+      gap: 0.75rem;
+      justify-content: flex-end;
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div>
+        <h1>📝 Story Authoring</h1>
+        <div class="info-panel">
+          <strong>Interactive authoring mode</strong><br>
+          Navigate the 3D scene, adjust the camera, then capture the current state as a new slide.
+        </div>
+      </div>
+      
+      <div class="status">
+        <span class="status-label">Total Slides:</span>
+        <span class="status-value" id="slide-count">0</span>
+      </div>
+      
+      <h2>Slides</h2>
+      <div id="slide-list" class="slide-list"></div>
+      
+      <h2>Actions</h2>
+      <button class="btn-success" id="btn-capture">📸 Capture Current State</button>
+      <button class="btn-primary" id="btn-export">📋 View Story JSON</button>
+      <button class="btn-secondary" id="btn-download">💾 Download JSON</button>
+    </div>
+    
+    <!-- Viewer -->
+    <div id="viewer-container">
+      <div class="controls-overlay">
+        <button class="btn-secondary" id="btn-prev">◀ Previous</button>
+        <button class="btn-secondary" id="btn-home">Home</button>
+        <button class="btn-secondary" id="btn-next">Next ▶</button>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Export Modal -->
+  <div id="export-modal" class="modal">
+    <div class="modal-content">
+      <h2>Story JSON</h2>
+      <textarea id="export-json" readonly></textarea>
+      <div class="modal-actions">
+        <button class="btn-primary" id="btn-copy">Copy to Clipboard</button>
+        <button class="btn-secondary" id="btn-close-modal">Close</button>
+      </div>
+    </div>
+  </div>
+  
+  <script type="module">
+    import { Glimmer, StoryManager } from '../dist/glimmer.js'
+    
+    // Initial story
+    const initial_story = {
+      version: '1.0.0',
+      title: 'Authoring Demo',
+      description: 'Interactive story authoring demonstration',
+      slides: [
+        {
+          id: 'slide-1',
+          title: 'Welcome',
+          settings: {
+            environment: { type: 'sky', transparent: false },
+            models: []
+          },
+          camera: {
+            position: [20, 10, 20],
+            target: [0, 0, 0]
+          }
+        }
+      ]
+    }
+    
+    // Initialize Glimmer
+    const container = document.getElementById('viewer-container')
+    const glimmer = new Glimmer(container, {
+      environment: { type: 'sky', transparent: false },
+      models: []
+    })
+    
+    await glimmer.initialize()
+    
+    // Initialize StoryManager
+    let story_manager = new StoryManager(glimmer, initial_story)
+    
+    // UI Elements
+    const slide_list_el = document.getElementById('slide-list')
+    const slide_count_el = document.getElementById('slide-count')
+    const export_modal = document.getElementById('export-modal')
+    const export_json_el = document.getElementById('export-json')
+    
+    // Navigation
+    document.getElementById('btn-prev').addEventListener('click', () => story_manager.prev())
+    document.getElementById('btn-next').addEventListener('click', () => story_manager.next())
+    document.getElementById('btn-home').addEventListener('click', () => story_manager.home())
+    
+    // Capture current state
+    document.getElementById('btn-capture').addEventListener('click', () => {
+      const timestamp = Date.now()
+      const id = `slide-${timestamp}`
+      const title = prompt('Slide title:', `Slide ${story_manager.total_slides + 1}`)
+      
+      if (title === null) return // Cancelled
+      
+      const new_slide = story_manager.capture_current_state(id, title)
+      story_manager.add_slide(new_slide)
+    })
+    
+    // Export story
+    document.getElementById('btn-export').addEventListener('click', () => {
+      export_json_el.value = story_manager.export_story()
+      export_modal.classList.add('active')
+    })
+    
+    // Download JSON
+    document.getElementById('btn-download').addEventListener('click', () => {
+      const json = story_manager.export_story()
+      const blob = new Blob([json], { type: 'application/json' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `story-${Date.now()}.json`
+      a.click()
+      URL.revokeObjectURL(url)
+    })
+    
+    // Copy to clipboard
+    document.getElementById('btn-copy').addEventListener('click', async () => {
+      await navigator.clipboard.writeText(export_json_el.value)
+      alert('Copied to clipboard!')
+    })
+    
+    // Close modal
+    document.getElementById('btn-close-modal').addEventListener('click', () => {
+      export_modal.classList.remove('active')
+    })
+    
+    // Render slide list
+    function render_slide_list() {
+      slide_list_el.innerHTML = ''
+      const current_index = story_manager.current_slide_index
+      
+      // Access slides directly from story_manager (use internal story property via export/import trick)
+      const story_json = JSON.parse(story_manager.export_story())
+      const slides = story_json.slides
+      
+      slides.forEach((slide, i) => {
+        const item = document.createElement('div')
+        item.className = 'slide-item'
+        if (i === current_index) {
+          item.classList.add('active')
+        }
+        
+        item.innerHTML = `
+          <div class="slide-item-header">
+            <div class="slide-item-number">${i + 1}</div>
+            <div class="slide-item-title">${slide.title || 'Untitled'}</div>
+          </div>
+          <div class="slide-item-id">${slide.id}</div>
+          <div class="slide-item-actions">
+            <button class="btn-primary btn-edit" data-index="${i}">✏️ Edit</button>
+            <button class="btn-danger btn-delete" data-index="${i}">🗑️ Delete</button>
+          </div>
+        `
+        
+        // Click to navigate
+        item.addEventListener('click', (e) => {
+          if (e.target.tagName === 'BUTTON') return
+          story_manager.goto(i)
+        })
+        
+        slide_list_el.appendChild(item)
+      })
+      
+      // Update count
+      slide_count_el.textContent = story_manager.total_slides
+      
+      // Attach button handlers
+      document.querySelectorAll('.btn-edit').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation()
+          const index = parseInt(btn.dataset.index)
+          story_manager.goto(index)
+          const slide = story_manager.current_slide
+          const new_title = prompt('New title:', slide.title)
+          if (new_title !== null) {
+            story_manager.update_slide(index, { title: new_title })
+          }
+        })
+      })
+      
+      document.querySelectorAll('.btn-delete').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation()
+          const index = parseInt(btn.dataset.index)
+          if (story_manager.total_slides <= 1) {
+            alert('Cannot delete the last slide!')
+            return
+          }
+          if (confirm('Delete this slide?')) {
+            story_manager.delete_slide(index)
+          }
+        })
+      })
+    }
+    
+    // Listen to story changes
+    story_manager.addEventListener('storychange', () => {
+      render_slide_list()
+    })
+    
+    story_manager.addEventListener('slidechange', () => {
+      render_slide_list()
+    })
+    
+    // Initial render
+    render_slide_list()
+  </script>
+</body>
+</html>

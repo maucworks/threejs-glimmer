@@ -42,13 +42,13 @@ export class Model {
   async load(): Promise<this> {
     try {
       const url = this.settings.url
-      
+
       if (!url || typeof url !== 'string' || url.trim() === '') {
         throw new Error('Invalid model URL: URL must be a non-empty string')
       }
 
       const gltf: GLTF = await this.loader.load_gltf(url)
-      
+
       if (!gltf || !gltf.scene) {
         throw new Error('Invalid GLTF data: no scene found')
       }
@@ -69,8 +69,23 @@ export class Model {
         this.viewer.register_animation_mixer(mixer)
       }
 
-      // Apply any additional settings (e.g., edges, color)
+      // Apply any additional settings (e.g., edges, color, visibility, transforms)
       if (this.settings.color) this.set_color(this.settings.color)
+
+      // Apply visibility (default: true)
+      if (this.settings.visible !== undefined) {
+        this.set_visible(this.settings.visible)
+      }
+
+      // Apply transforms
+      if (this.settings.position || this.settings.rotation || this.settings.scale !== undefined) {
+        this.set_transform({
+          position: this.settings.position,
+          rotation: this.settings.rotation,
+          scale: this.settings.scale,
+        })
+      }
+
       if (this.settings.conditional_edges) {
         this.add_conditional_edges(
           this.settings.conditional_edges.color ?? 0x000000,
@@ -180,6 +195,54 @@ export class Model {
         }
       }
     })
+  }
+
+  /**
+   * Set the visibility of the model.
+   * @param visible - Whether the model should be visible.
+   */
+  set_visible(visible: boolean): void {
+    this.group.visible = visible
+  }
+
+  /**
+   * Set the transform (position, rotation, scale) of the model.
+   * @param transform - Object containing optional position, rotation, and scale.
+   */
+  set_transform(transform: {
+    position?: [number, number, number]
+    rotation?: [number, number, number]
+    scale?: number | [number, number, number]
+  }): void {
+    if (transform.position) {
+      this.group.position.set(transform.position[0], transform.position[1], transform.position[2])
+    }
+    if (transform.rotation) {
+      this.group.rotation.set(transform.rotation[0], transform.rotation[1], transform.rotation[2])
+    }
+    if (transform.scale !== undefined) {
+      if (typeof transform.scale === 'number') {
+        this.group.scale.set(transform.scale, transform.scale, transform.scale)
+      } else {
+        this.group.scale.set(transform.scale[0], transform.scale[1], transform.scale[2])
+      }
+    }
+  }
+
+  /**
+   * Get the current transform (position, rotation, scale) of the model.
+   * @returns Object containing position, rotation, and scale arrays.
+   */
+  get_transform(): {
+    position: [number, number, number]
+    rotation: [number, number, number]
+    scale: [number, number, number]
+  } {
+    return {
+      position: [this.group.position.x, this.group.position.y, this.group.position.z],
+      rotation: [this.group.rotation.x, this.group.rotation.y, this.group.rotation.z],
+      scale: [this.group.scale.x, this.group.scale.y, this.group.scale.z],
+    }
   }
 
   set_threshold_edge_line_width(width: number): void {
