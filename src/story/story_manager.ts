@@ -29,7 +29,7 @@ export class StoryManager extends EventTarget {
   private trigger_manager: TriggerManager
   private transition_manager: SlideTransitionManager
   private section_box?: SectionBox
-  private section_result?: THREE.Mesh
+  private section_result?: THREE.Group
 
   /**
    * Create a new StoryManager instance
@@ -653,19 +653,24 @@ export class StoryManager extends EventTarget {
   }
 
   /**
-   * Clears the section result mesh from the scene
+   * Clears the section result group from the scene
    */
   private _clear_section_result(): void {
     if (this.section_result) {
       this.glimmer.viewer.scene.remove(this.section_result)
-      this.section_result.geometry.dispose()
-
-      // Dispose materials
-      if (Array.isArray(this.section_result.material)) {
-        this.section_result.material.forEach((mat) => mat.dispose())
-      } else {
-        this.section_result.material.dispose()
-      }
+      
+      // Dispose all geometries and materials in the group
+      this.section_result.traverse((child) => {
+        if (child instanceof THREE.Mesh) {
+          child.geometry.dispose()
+          
+          if (Array.isArray(child.material)) {
+            child.material.forEach((mat) => mat.dispose())
+          } else {
+            child.material.dispose()
+          }
+        }
+      })
 
       this.section_result = undefined
     }

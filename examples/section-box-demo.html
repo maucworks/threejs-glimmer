@@ -396,13 +396,19 @@
         // Remove section result from scene
         glimmer.viewer.scene.remove(window.section_result)
         
-        // Dispose geometry and materials
-        window.section_result.geometry.dispose()
-        if (Array.isArray(window.section_result.material)) {
-          window.section_result.material.forEach(mat => mat.dispose())
-        } else {
-          window.section_result.material.dispose()
-        }
+        // Dispose all geometries and materials in the group
+        window.section_result.traverse((child) => {
+          if (child.geometry) {
+            child.geometry.dispose()
+          }
+          if (child.material) {
+            if (Array.isArray(child.material)) {
+              child.material.forEach(mat => mat.dispose())
+            } else {
+              child.material.dispose()
+            }
+          }
+        })
         
         window.section_result = null
       }

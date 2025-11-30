@@ -63,22 +63,55 @@ export class SectionBox extends EventTarget {
 
   /**
    * Applies section box to a model using INTERSECTION operation.
-   * Returns a new mesh containing only the geometry inside the box.
+   * Returns a new Group containing sectioned meshes.
    */
-  apply_to_model(model: THREE.Group | THREE.Mesh): THREE.Mesh {
-    const model_brush = this.convert_to_brush(model)
+  apply_to_model(model: THREE.Group | THREE.Mesh): THREE.Group {
+    const result_group = new THREE.Group()
     const box_brush = this.create_box_brush()
 
-    // INTERSECTION = show only what's INSIDE the box
-    const result = this.evaluator.evaluate(model_brush, box_brush, INTERSECTION)
+    // Process each mesh individually
+    const meshes: THREE.Mesh[] = []
+    if (model instanceof THREE.Mesh) {
+      meshes.push(model)
+    } else {
+      model.traverse((child) => {
+        if (child instanceof THREE.Mesh) {
+          meshes.push(child)
+        }
+      })
+    }
+
+    console.log(`Processing ${meshes.length} meshes...`)
+
+    for (let i = 0; i < meshes.length; i++) {
+      const mesh = meshes[i]
+      console.log(`Processing mesh ${i + 1}/${meshes.length}...`)
+
+      try {
+        // Create brush for this mesh
+        const mesh_brush = new Brush(mesh.geometry, mesh.material)
+        mesh_brush.applyMatrix4(mesh.matrixWorld)
+
+        // INTERSECTION = show only what's INSIDE the box
+        const sectioned_mesh = this.evaluator.evaluate(mesh_brush, box_brush, INTERSECTION)
+
+        if (sectioned_mesh && sectioned_mesh.geometry.attributes.position.count > 0) {
+          result_group.add(sectioned_mesh)
+        }
+      } catch (error) {
+        console.warn(`Failed to section mesh ${i + 1}:`, error)
+      }
+    }
+
+    console.log(`Section complete: ${result_group.children.length} meshes in result`)
 
     this.dispatchEvent(
       new CustomEvent('sectionapplied', {
-        detail: { bounds: this.get_bounds(), result }
+        detail: { bounds: this.get_bounds(), result: result_group }
       })
     )
 
-    return result
+    return result_group
   }
 
   /**
@@ -272,62 +305,6 @@ export class SectionBox extends EventTarget {
     this.plane_handles.forEach((handle) => {
       handle.update_from_bounds(this.bounds)
     })
-  }
-
-  /**
-   * Converts a Group or Mesh to a Brush for CSG operations
-   */
-  private convert_to_brush(object: THREE.Group | THREE.Mesh): Brush {
-    if (object instanceof THREE.Mesh) {
-      const brush = new Brush(object.geometry, object.material)
-      brush.applyMatrix4(object.matrixWorld)
-      return brush
-    }
-
-    // Collect all meshes
-    const meshes: THREE.Mesh[] = []
-    object.traverse((child) => {
-      if (child instanceof THREE.Mesh) {
-        meshes.push(child)
-      }
-    })
-
-    if (meshes.length === 0) {
-      throw new Error('No meshes found in object')
-    }
-
-    if (meshes.length === 1) {
-      // Single mesh - no need to merge
-      const brush = new Brush(meshes[0].geometry, meshes[0].material)
-      brush.applyMatrix4(meshes[0].matrixWorld)
-      return brush
-    }
-
-    // Multiple meshes - perform CSG union on all of them
-    let result: Brush | null = null
-
-    for (const mesh of meshes) {
-      const brush = new Brush(mesh.geometry, mesh.material)
-      brush.applyMatrix4(mesh.matrixWorld)
-
-      if (!result) {
-        result = brush
-      } else {
-        // Union this brush with the accumulated result
-        const unionEvaluator = new Evaluator()
-        unionEvaluator.useGroups = true
-        const unionMesh: THREE.Mesh = unionEvaluator.evaluate(result, brush, 0) // 0 = ADDITION/UNION
-        
-        // Convert mesh back to brush for next iteration
-        result = new Brush(unionMesh.geometry, unionMesh.material)
-      }
-    }
-
-    if (!result) {
-      throw new Error('Failed to create brush from meshes')
-    }
-
-    return result
   }
 
   /**
