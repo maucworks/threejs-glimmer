@@ -9,6 +9,7 @@ A lightweight, interactive 3D model viewer for web applications with full TypeSc
 ✅ **Professional Lighting** - HDR environment maps and dynamic sun positioning  
 ✅ **Interactive Controls** - Built-in orbit controls and model framing  
 ✅ **Story Mode** - Create guided 3D presentations with slides and annotations  
+✅ **Section Box** - Interactive CSG-based architectural section cutting with 6-axis control  
 ✅ **Edge Rendering** - Conditional and threshold edge detection for technical visualization  
 ✅ **Framework Agnostic** - Works with React, Vue, Angular, or vanilla JavaScript  
 ✅ **Mobile Optimized** - Responsive design with touch controls  
