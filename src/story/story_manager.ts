@@ -1,5 +1,3 @@
-import * as THREE from 'three'
-import DOMPurify from 'dompurify'
 import type { Glimmer } from '../glimmer'
 import { StorySchema, StorySlideSchema, type StoryType, type StorySlideType, type AnnotationType } from './schema'
 import { log } from '../utils/log'
@@ -7,6 +5,7 @@ import { GlimmerError, ERROR_CODES } from '../utils/error'
 import { Annotation2DRenderer } from './annotation_2d_renderer'
 import { Annotation3DRenderer } from './annotation_3d_renderer'
 import { TriggerManager } from './trigger_manager'
+import { SlideTransitionManager } from './slide_transition_manager'
 
 /**
  * StoryManager orchestrates state-based 3D scene transitions for narrative experiences.
@@ -26,6 +25,7 @@ export class StoryManager extends EventTarget {
   private annotation_2d_renderer: Annotation2DRenderer
   private annotation_3d_renderer: Annotation3DRenderer
   private trigger_manager: TriggerManager
+  private transition_manager: SlideTransitionManager
 
   /**
    * Create a new StoryManager instance
@@ -70,6 +70,9 @@ export class StoryManager extends EventTarget {
 
     // Create trigger manager
     this.trigger_manager = new TriggerManager()
+
+    // Create transition manager
+    this.transition_manager = new SlideTransitionManager(this.glimmer.viewer.camera, this.glimmer.viewer.controls)
 
     // Navigate to first slide
     this.goto(0)
@@ -125,8 +128,8 @@ export class StoryManager extends EventTarget {
       this.glimmer.settings.update(slide.settings)
     }
 
-    // Set camera position (instant cut for MVP)
-    this._set_camera(slide.camera)
+    // Transition to slide (camera + annotations)
+    this.transition_manager.transition_to_slide(slide)
 
     // Update annotations
     this._render_annotations(slide.annotations || [])
@@ -491,15 +494,6 @@ export class StoryManager extends EventTarget {
     this.annotation_container.remove()
     this.annotation_2d_renderer.dispose()
     this.annotation_3d_renderer.dispose()
-  }
-
-  /**
-   * Set camera position and target
-   */
-  private _set_camera(camera: StorySlideType['camera']): void {
-    this.glimmer.viewer.camera.position.set(...camera.position)
-    this.glimmer.viewer.controls.target.set(...camera.target)
-    this.glimmer.viewer.controls.update()
   }
 
   /**

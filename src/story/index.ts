@@ -4,3 +4,4 @@ export { StorySchema, StorySlideSchema, AnnotationSchema, TransitionSchema } fro
 export { AnchorMarker, AnchorMarkerState } from './anchor_marker'
 export { AnchorMarkerManager } from './anchor_marker_manager'
 export type { AnchorData } from './anchor_marker_manager'
+export { SlideTransitionManager } from './slide_transition_manager'
