@@ -1,0 +1,144 @@
+{
+  "title": "Architecture Walkthrough",
+  "description": "A guided tour of a building design showcasing different perspectives and key features",
+  "slides": [
+    {
+      "id": "slide-welcome",
+      "title": "Welcome",
+      "description": "Overview of the entire site",
+      "camera": {
+        "position": [50, 30, 50],
+        "target": [0, 0, 0]
+      },
+      "settings": {
+        "environment": {
+          "type": "sky",
+          "transparent": false
+        }
+      },
+      "annotations": [
+        {
+          "type": "2d",
+          "position": [0, 0, 0],
+          "content": "<h2>Architecture Walkthrough</h2><p>Use arrow keys or navigation buttons to explore the design</p>"
+        }
+      ]
+    },
+    {
+      "id": "slide-entrance",
+      "title": "Main Entrance",
+      "description": "Front view highlighting the main entrance",
+      "camera": {
+        "position": [20, 5, 0],
+        "target": [0, 3, 0]
+      },
+      "settings": {
+        "environment": {
+          "type": "sky",
+          "transparent": false,
+          "sun": {
+            "position": [10, 10, 5],
+            "intensity": 1.2,
+            "color": 16777215,
+            "shadow": false
+          }
+        }
+      },
+      "annotations": [
+        {
+          "type": "3d",
+          "position": [0, 3, 0],
+          "content": "Main Entrance"
+        },
+        {
+          "type": "2d",
+          "position": [50, 80, 0],
+          "content": "<p><strong>Main Entrance</strong><br/>Double-height atrium with natural lighting</p>"
+        }
+      ]
+    },
+    {
+      "id": "slide-courtyard",
+      "title": "Courtyard View",
+      "description": "Interior courtyard with garden",
+      "camera": {
+        "position": [0, 15, 30],
+        "target": [0, 0, 0]
+      },
+      "settings": {
+        "environment": {
+          "type": "sky",
+          "transparent": false,
+          "sun": {
+            "position": [0, 10, 10],
+            "intensity": 1.0,
+            "color": 16777215,
+            "shadow": false
+          }
+        }
+      },
+      "annotations": [
+        {
+          "type": "3d",
+          "position": [0, 0, 0],
+          "content": "Courtyard Garden"
+        },
+        {
+          "type": "2d",
+          "position": [20, 70, 0],
+          "content": "<p><strong>Central Courtyard</strong><br/>Green space for community gathering</p>"
+        }
+      ]
+    },
+    {
+      "id": "slide-rooftop",
+      "title": "Rooftop Terrace",
+      "description": "Top-down view of rooftop amenities",
+      "camera": {
+        "position": [0, 50, 0],
+        "target": [0, 0, 0]
+      },
+      "settings": {
+        "environment": {
+          "type": "sky",
+          "transparent": false
+        }
+      },
+      "annotations": [
+        {
+          "type": "2d",
+          "position": [50, 20, 0],
+          "content": "<p><strong>Rooftop Terrace</strong><br/>Outdoor amenity space with panoramic views</p>"
+        }
+      ]
+    },
+    {
+      "id": "slide-night",
+      "title": "Night View",
+      "description": "Evening atmosphere with interior lighting",
+      "camera": {
+        "position": [30, 10, 30],
+        "target": [0, 5, 0]
+      },
+      "settings": {
+        "environment": {
+          "type": "room",
+          "transparent": false,
+          "sun": {
+            "position": [-10, 5, -10],
+            "intensity": 0.3,
+            "color": 16777215,
+            "shadow": false
+          }
+        }
+      },
+      "annotations": [
+        {
+          "type": "2d",
+          "position": [50, 90, 0],
+          "content": "<p><strong>Evening Ambience</strong><br/>Interior lighting creates warm atmosphere</p>"
+        }
+      ]
+    }
+  ]
+}

@@ -8,6 +8,7 @@ A lightweight, interactive 3D model viewer for web applications with full TypeSc
 ✅ **Multiple Formats** - ESM and CommonJS compatibility  
 ✅ **Professional Lighting** - HDR environment maps and dynamic sun positioning  
 ✅ **Interactive Controls** - Built-in orbit controls and model framing  
+✅ **Story Mode** - Create guided 3D presentations with slides and annotations  
 ✅ **Edge Rendering** - Conditional and threshold edge detection for technical visualization  
 ✅ **Framework Agnostic** - Works with React, Vue, Angular, or vanilla JavaScript  
 ✅ **Mobile Optimized** - Responsive design with touch controls  
@@ -96,7 +97,10 @@ import type {
   ModelSettings, 
   EnvironmentSettings,
   SunSettings,
-  EdgeSettings 
+  EdgeSettings,
+  Story,
+  StorySlide,
+  StoryManager
 } from '@mauc/glimmer'
 ```
 
@@ -293,6 +297,220 @@ function showProduct(productId) {
 // Example usage
 document.getElementById('product-1').onclick = () => showProduct('chair')
 document.getElementById('product-2').onclick = () => showProduct('table')
+```
+
+## StoryManager: Interactive 3D Presentations
+
+Create guided 3D tours, architectural walkthroughs, and interactive presentations with the StoryManager. Think PowerPoint but for 3D scenes.
+
+### Quick Example
+
+```typescript
+import { Glimmer, StoryManager } from '@mauc/glimmer'
+
+// Initialize Glimmer
+const glimmer = new Glimmer(container, {
+  models: [{ url: '/building.glb' }]
+})
+await glimmer.initialize()
+
+// Create a story with multiple slides
+const story = {
+  title: "Building Walkthrough",
+  description: "Guided tour of our architectural design",
+  slides: [
+    {
+      title: "Welcome",
+      description: "Overview of the entire building",
+      camera: {
+        position: [50, 30, 50],
+        target: [0, 0, 0]
+      },
+      settings: {
+        environment: { type: 'sky' }
+      },
+      annotations: [
+        {
+          type: '2d',
+          position: [50, 50, 0],
+          content: '<h2>Welcome!</h2><p>Use arrow keys to navigate</p>'
+        }
+      ]
+    },
+    {
+      title: "Main Entrance",
+      description: "Front facade with detail callouts",
+      camera: {
+        position: [20, 5, 0],
+        target: [0, 3, 0]
+      },
+      settings: {
+        environment: {
+          type: 'sky',
+          sun: { position: [10, 10, 5], intensity: 1.2 }
+        }
+      },
+      annotations: [
+        {
+          type: '3d',
+          position: [0, 3, 0],
+          content: 'Main Entrance'
+        }
+      ]
+    }
+  ]
+}
+
+// Create StoryManager
+const story_manager = new StoryManager(glimmer, story)
+
+// Register navigation controls
+story_manager.register_forward('#next-button')
+story_manager.register_backward('#prev-button')
+story_manager.register_home('#home-button')
+
+// Or use keyboard shortcuts
+story_manager.register_forward('ArrowRight')
+story_manager.register_backward('ArrowLeft')
+story_manager.register_home('Home')
+```
+
+### Navigation Methods
+
+```typescript
+// Programmatic navigation
+story_manager.next()      // Go to next slide
+story_manager.prev()      // Go to previous slide
+story_manager.home()      // Go to first slide
+story_manager.goto(2)     // Go to specific slide (0-based)
+
+// Get current state
+const current = story_manager.current_slide  // Index of current slide
+const total = story_manager.total_slides     // Total number of slides
+```
+
+### Story Events
+
+Listen for slide changes to update your UI:
+
+```typescript
+window.addEventListener('storySlideChange', (event) => {
+  const { current_slide, total_slides, slide } = event.detail
+  
+  // Update UI
+  document.getElementById('title').textContent = slide.title
+  document.getElementById('description').textContent = slide.description
+  document.getElementById('counter').textContent = `${current_slide + 1} / ${total_slides}`
+})
+```
+
+### Authoring Stories
+
+Create stories programmatically by capturing the current view:
+
+```typescript
+// User positions camera and adjusts settings
+// Then capture current state as a new slide
+const new_slide = story_manager.capture_current_state(
+  "New View",
+  "Description of this perspective"
+)
+
+// Export the entire story as JSON
+const story_json = story_manager.export_story()
+console.log(JSON.stringify(story_json, null, 2))
+
+// Save for later use
+localStorage.setItem('my-story', story_json)
+```
+
+### Story JSON Format
+
+Stories can be loaded from JSON files:
+
+```json
+{
+  "title": "Architecture Walkthrough",
+  "description": "A guided tour of the building",
+  "slides": [
+    {
+      "id": "slide-1",
+      "title": "Slide Title",
+      "description": "Slide description",
+      "camera": {
+        "position": [x, y, z],
+        "target": [x, y, z]
+      },
+      "settings": {
+        "environment": {
+          "type": "sky",
+          "transparent": false,
+          "sun": {
+            "position": [x, y, z],
+            "intensity": 1.0,
+            "color": 16777215,
+            "shadow": false
+          }
+        }
+      },
+      "annotations": [
+        {
+          "type": "2d",
+          "position": [x, y, 0],
+          "content": "<h3>HTML Content</h3>"
+        },
+        {
+          "type": "3d",
+          "position": [x, y, z],
+          "content": "Label Text"
+        }
+      ]
+    }
+  ]
+}
+```
+
+Load from JSON:
+
+```typescript
+const response = await fetch('/stories/walkthrough.json')
+const story_data = await response.json()
+const story_manager = new StoryManager(glimmer, story_data)
+```
+
+### Annotation Types
+
+**2D Annotations** - HTML overlays positioned on screen:
+```typescript
+{
+  type: '2d',
+  position: [50, 80, 0],  // x%, y% from top-left, z unused (set to 0)
+  content: '<p><strong>Title</strong><br/>Description</p>'
+}
+```
+
+**3D Annotations** - Sprite labels positioned in 3D space:
+```typescript
+{
+  type: '3d',
+  position: [10, 5, 0],  // x, y, z in world coordinates
+  content: 'Point of Interest'
+}
+```
+
+### Example: Architecture Presentation
+
+See `examples/story-demo.html` for a complete working example with:
+- Navigation UI with buttons and keyboard shortcuts
+- Slide counter and title display
+- Styled 2D and 3D annotations
+- Responsive layout
+
+### Cleanup
+
+```typescript
+// Dispose StoryManager when done
+story_manager.dispose()
 ```
 
 ## Configuration for Common Scenarios
@@ -579,7 +797,15 @@ The package supports both ESM and CommonJS with complete TypeScript declarations
 
 ## Version History
 
-### v1.0.8 (Current)
+### v1.0.10 (Current)
+- ✅ **StoryManager** - Interactive 3D presentations with slides and annotations
+- ✅ Comprehensive test suite (107 tests passing)
+- ✅ Story authoring tools (capture, export, import)
+- ✅ 2D HTML and 3D sprite annotations
+- ✅ Complete TypeScript support with full type definitions
+- ✅ Dual package format (ESM + CommonJS)
+
+### v1.0.8
 - ✅ Complete TypeScript support with full type definitions
 - ✅ Dual package format (ESM + CommonJS)
 - ✅ Comprehensive test suite (48 tests)
