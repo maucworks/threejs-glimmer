@@ -10,7 +10,18 @@ import { Viewer } from '../viewer'
 import { log } from '../utils/log'
 import { GlimmerError, ERROR_CODES } from '../utils/error'
 
-export class Environment {
+/**
+ * Environment manages scene backgrounds and lighting.
+ *
+ * Events:
+ * - 'loading': Fired when starting to load HDR/environment
+ *   detail: { type: string, url?: string }
+ * - 'loaded': Fired when environment successfully loaded
+ *   detail: { type: string, url?: string, texture?: THREE.Texture }
+ * - 'error': Fired when environment loading fails
+ *   detail: { error: GlimmerError }
+ */
+export class Environment extends EventTarget {
   private settings: Settings
   private renderer: THREE.WebGLRenderer
   private scene: THREE.Scene
@@ -24,6 +35,8 @@ export class Environment {
   public Sun: Sun | null = null
 
   constructor(viewer: Viewer, settings: Settings) {
+    super() // EventTarget
+
     this.viewer = viewer
     this.settings = settings
     this.renderer = viewer.renderer
@@ -40,6 +53,13 @@ export class Environment {
   async update(environment_settings: { type: string; url?: string }): Promise<void> {
     log.info('Updating environment settings:', environment_settings)
     const { type, url } = environment_settings
+
+    // Emit loading event
+    this.dispatchEvent(
+      new CustomEvent('loading', {
+        detail: { type, url },
+      })
+    )
 
     try {
       if (type === 'hdr' || type === 'ultra') {
@@ -58,16 +78,33 @@ export class Environment {
       } else {
         this.clear_environment()
       }
+
+      // Emit loaded event on success
+      this.dispatchEvent(
+        new CustomEvent('loaded', {
+          detail: { type, url },
+        })
+      )
     } catch (error) {
       log.error('Error updating environment:', error)
       this.clear_environment()
       this.set_color_environment()
-      throw new GlimmerError(
+
+      const glimmer_error = new GlimmerError(
         `Failed to update environment: ${error instanceof Error ? error.message : error}`,
         'Environment',
         ERROR_CODES.HDR_LOAD_FAILED,
         { type, url, error }
       )
+
+      // Emit error event
+      this.dispatchEvent(
+        new CustomEvent('error', {
+          detail: { error: glimmer_error },
+        })
+      )
+
+      throw glimmer_error
     }
   }
 
@@ -118,7 +155,13 @@ export class Environment {
             this.scene.environment = env_map
             texture.dispose()
             pmremGenerator.dispose()
+
+            // Emit textureloaded event
+            this.dispatchEvent(new CustomEvent('textureloaded', { detail: { texture } }))
+
+            // Also emit on settings for backwards compatibility
             this.settings.dispatchEvent(new CustomEvent('environmentTextureLoaded', { detail: { texture } }))
+
             resolve()
           } catch (e) {
             reject(e)
@@ -128,12 +171,11 @@ export class Environment {
         (error) => {
           log.error('Error loading HDR texture:', error)
           reject(
-            new GlimmerError(
-              `Failed to load HDR texture from ${url}`,
-              'Environment',
-              ERROR_CODES.HDR_LOAD_FAILED,
-              { url, ultra, error }
-            )
+            new GlimmerError(`Failed to load HDR texture from ${url}`, 'Environment', ERROR_CODES.HDR_LOAD_FAILED, {
+              url,
+              ultra,
+              error,
+            })
           )
         }
       )
