@@ -4,6 +4,8 @@ import type { Glimmer } from '../glimmer'
 import { StorySchema, StorySlideSchema, type StoryType, type StorySlideType, type AnnotationType } from './schema'
 import { log } from '../utils/log'
 import { GlimmerError, ERROR_CODES } from '../utils/error'
+import { Annotation2DRenderer } from './annotation_2d_renderer'
+import { Annotation3DRenderer } from './annotation_3d_renderer'
 
 /**
  * StoryManager orchestrates state-based 3D scene transitions for narrative experiences.
@@ -20,7 +22,8 @@ export class StoryManager extends EventTarget {
   private story: StoryType
   private current_index: number = 0
   private annotation_container: HTMLElement
-  private annotation_3d_group: THREE.Group
+  private annotation_2d_renderer: Annotation2DRenderer
+  private annotation_3d_renderer: Annotation3DRenderer
 
   // Event trigger tracking
   private forward_triggers: Set<HTMLElement | string> = new Set()
@@ -61,11 +64,13 @@ export class StoryManager extends EventTarget {
     // Stop auto-orbit animation (StoryManager controls camera)
     this.glimmer.viewer.stop_camera_orbit_animation()
 
-    // Create annotation containers
+    // Create annotation containers and renderers
     this.annotation_container = this._create_annotation_container()
-    this.annotation_3d_group = new THREE.Group()
-    this.annotation_3d_group.name = 'story-annotations'
-    this.glimmer.viewer.scene.add(this.annotation_3d_group)
+    this.annotation_2d_renderer = new Annotation2DRenderer({ container: this.annotation_container })
+    this.annotation_3d_renderer = new Annotation3DRenderer({
+      scene: this.glimmer.viewer.scene,
+      group_name: 'story-annotations',
+    })
 
     // Navigate to first slide
     this.goto(0)
@@ -503,18 +508,8 @@ export class StoryManager extends EventTarget {
 
     // Remove annotation containers
     this.annotation_container.remove()
-    this.glimmer.viewer.scene.remove(this.annotation_3d_group)
-
-    // Dispose 3D annotations
-    this.annotation_3d_group.traverse((obj) => {
-      if ((obj as THREE.Sprite).isSprite) {
-        const sprite = obj as THREE.Sprite
-        sprite.material.dispose()
-        if (sprite.material.map) {
-          sprite.material.map.dispose()
-        }
-      }
-    })
+    this.annotation_2d_renderer.dispose()
+    this.annotation_3d_renderer.dispose()
   }
 
   /**
@@ -553,85 +548,17 @@ export class StoryManager extends EventTarget {
    */
   private _render_annotations(annotations: AnnotationType[]): void {
     // Clear existing annotations
-    this.annotation_container.innerHTML = ''
+    this.annotation_2d_renderer.clear()
+    this.annotation_3d_renderer.clear()
 
-    // Clear 3D annotations
-    while (this.annotation_3d_group.children.length > 0) {
-      const child = this.annotation_3d_group.children[0]
-      this.annotation_3d_group.remove(child)
-      if ((child as THREE.Sprite).isSprite) {
-        const sprite = child as THREE.Sprite
-        sprite.material.dispose()
-        if (sprite.material.map) {
-          sprite.material.map.dispose()
-        }
-      }
-    }
-
-    // Render new annotations
+    // Render new annotations using appropriate renderer
     annotations.forEach((annotation) => {
       if (annotation.type === '2d') {
-        this._create_2d_annotation(annotation)
+        this.annotation_2d_renderer.render(annotation)
       } else if (annotation.type === '3d') {
-        this._create_3d_annotation(annotation)
+        this.annotation_3d_renderer.render(annotation)
       }
     })
-  }
-
-  /**
-   * Create 2D HTML overlay annotation
-   */
-  private _create_2d_annotation(annotation: AnnotationType): void {
-    const el = document.createElement('div')
-    el.className = 'glimmer-annotation-2d'
-    // Sanitize HTML content to prevent XSS attacks
-    el.innerHTML = DOMPurify.sanitize(annotation.content)
-    el.style.position = 'absolute'
-    el.style.pointerEvents = 'auto'
-
-    // Set position using first two elements of position array (x%, y%)
-    el.style.left = `${annotation.position[0]}%`
-    el.style.top = `${annotation.position[1]}%`
-    el.style.transform = 'translate(-50%, -50%)' // Center on position
-
-    // Apply custom styles
-    if (annotation.style) {
-      Object.assign(el.style, annotation.style)
-    }
-
-    this.annotation_container.appendChild(el)
-  }
-
-  /**
-   * Create 3D sprite-based label
-   */
-  private _create_3d_annotation(annotation: AnnotationType): void {
-    const canvas = document.createElement('canvas')
-    const context = canvas.getContext('2d')
-    if (!context) return
-
-    // Canvas setup
-    canvas.width = 512
-    canvas.height = 128
-
-    // Draw text
-    context.fillStyle = 'rgba(0, 0, 0, 0.7)'
-    context.fillRect(0, 0, canvas.width, canvas.height)
-    context.font = '32px Arial'
-    context.fillStyle = 'white'
-    context.textAlign = 'center'
-    context.textBaseline = 'middle'
-    context.fillText(annotation.content, canvas.width / 2, canvas.height / 2)
-
-    // Create sprite
-    const texture = new THREE.CanvasTexture(canvas)
-    const material = new THREE.SpriteMaterial({ map: texture })
-    const sprite = new THREE.Sprite(material)
-
-    sprite.position.set(...annotation.position)
-    sprite.scale.set(4, 1, 1) // Adjust scale as needed
-
-    this.annotation_3d_group.add(sprite)
   }
 
   /**
