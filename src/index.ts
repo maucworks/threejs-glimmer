@@ -1,3 +1,6 @@
+// Import styles (includes Inter font)
+import './style/main.scss'
+
 export { Glimmer } from './glimmer'
 export { Settings } from './settings'
 export { Viewer } from './viewer'

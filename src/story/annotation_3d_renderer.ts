@@ -32,7 +32,7 @@ export class Annotation3DRenderer implements AnnotationRenderer {
     // Draw text
     context.fillStyle = 'rgba(0, 0, 0, 0.7)'
     context.fillRect(0, 0, canvas.width, canvas.height)
-    context.font = '32px Arial'
+    context.font = '32px Inter, -apple-system, BlinkMacSystemFont, Arial, sans-serif'
     context.fillStyle = 'white'
     context.textAlign = 'center'
     context.textBaseline = 'middle'
