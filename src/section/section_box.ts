@@ -69,6 +69,9 @@ export class SectionBox extends EventTarget {
     const result_group = new THREE.Group()
     const box_brush = this.create_box_brush()
 
+    console.log('Section box bounds:', this.bounds)
+    console.log('Box brush position:', box_brush.position)
+
     // Process each mesh individually
     const meshes: THREE.Mesh[] = []
     if (model instanceof THREE.Mesh) {
@@ -86,17 +89,26 @@ export class SectionBox extends EventTarget {
     for (let i = 0; i < meshes.length; i++) {
       const mesh = meshes[i]
       console.log(`Processing mesh ${i + 1}/${meshes.length}...`)
+      console.log('  Mesh world position:', mesh.getWorldPosition(new THREE.Vector3()))
+      console.log('  Mesh vertices:', mesh.geometry.attributes.position.count)
 
       try {
         // Create brush for this mesh
         const mesh_brush = new Brush(mesh.geometry, mesh.material)
         mesh_brush.applyMatrix4(mesh.matrixWorld)
+        
+        console.log('  Mesh brush position after transform:', mesh_brush.position)
 
         // INTERSECTION = show only what's INSIDE the box
         const sectioned_mesh = this.evaluator.evaluate(mesh_brush, box_brush, INTERSECTION)
 
+        console.log('  Result vertices:', sectioned_mesh.geometry.attributes.position.count)
+
         if (sectioned_mesh && sectioned_mesh.geometry.attributes.position.count > 0) {
           result_group.add(sectioned_mesh)
+          console.log('  ✓ Added to result')
+        } else {
+          console.log('  ✗ Empty result - mesh outside section box')
         }
       } catch (error) {
         console.warn(`Failed to section mesh ${i + 1}:`, error)
