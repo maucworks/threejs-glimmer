@@ -9,6 +9,12 @@ export const AnnotationSchema = z.object({
   position: z.tuple([z.number(), z.number(), z.number()]), // [x, y, z] in 3D world coordinates
   content: z.string(), // HTML for 2D, plain text for 3D
   style: z.record(z.string()).optional(), // CSS properties for 2D annotations
+  anchor: z
+    .object({
+      model_url: z.string(), // URL of the model the anchor is attached to
+      local_position: z.tuple([z.number(), z.number(), z.number()]), // Position in model's local space
+    })
+    .optional(), // Optional anchor for 3D annotations
 })
 
 export type AnnotationType = z.infer<typeof AnnotationSchema>

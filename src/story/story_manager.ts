@@ -416,6 +416,74 @@ export class StoryManager extends EventTarget {
   }
 
   /**
+   * Add an anchor to an annotation in the current slide
+   * @param annotation_index - Index of annotation in current slide
+   * @param model_url - URL of the model to anchor to
+   * @param local_position - Position in model's local coordinate space
+   */
+  public add_annotation_anchor(
+    annotation_index: number,
+    model_url: string,
+    local_position: [number, number, number]
+  ): void {
+    const slide = this.story.slides[this.current_index]
+    if (!slide.annotations || annotation_index >= slide.annotations.length) {
+      throw new GlimmerError(
+        `Annotation index ${annotation_index} out of range`,
+        'StoryManager.add_annotation_anchor',
+        ERROR_CODES.INVALID_SLIDE_INDEX
+      )
+    }
+
+    slide.annotations[annotation_index].anchor = {
+      model_url,
+      local_position,
+    }
+
+    // Re-render annotations
+    this._render_annotations(slide.annotations)
+
+    // Emit story change event
+    this._emit_story_change('update', this.current_index)
+  }
+
+  /**
+   * Remove anchor from an annotation in the current slide
+   * @param annotation_index - Index of annotation in current slide
+   */
+  public remove_annotation_anchor(annotation_index: number): void {
+    const slide = this.story.slides[this.current_index]
+    if (!slide.annotations || annotation_index >= slide.annotations.length) {
+      throw new GlimmerError(
+        `Annotation index ${annotation_index} out of range`,
+        'StoryManager.remove_annotation_anchor',
+        ERROR_CODES.INVALID_SLIDE_INDEX
+      )
+    }
+
+    delete slide.annotations[annotation_index].anchor
+
+    // Re-render annotations
+    this._render_annotations(slide.annotations)
+
+    // Emit story change event
+    this._emit_story_change('update', this.current_index)
+  }
+
+  /**
+   * Get all anchored annotations in the current slide
+   * @returns Array of anchored annotations with their indices
+   */
+  public get_anchored_annotations(): Array<{ index: number; annotation: AnnotationType }> {
+    const slide = this.story.slides[this.current_index]
+    if (!slide.annotations) return []
+
+    return slide.annotations
+      .map((annotation, index) => ({ index, annotation }))
+      .filter((item) => item.annotation.anchor !== undefined)
+  }
+
+  /**
    * Dispose and cleanup resources
    */
   public dispose(): void {
