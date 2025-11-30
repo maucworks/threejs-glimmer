@@ -3,8 +3,18 @@ import { Viewer } from './viewer'
 import { Sun, Environment } from './environment'
 import { ModelManager } from './model'
 import { SettingsType } from './settings/schema'
+import { GlimmerError, ERROR_CODES } from './utils/error'
 
-export class Glimmer {
+/**
+ * Glimmer - Main facade for the 3D viewer system
+ *
+ * Events:
+ * - 'ready': Fired when initialization completes successfully
+ * - 'error': Fired when an error occurs during initialization
+ *   detail: { error: GlimmerError }
+ * - 'dispose': Fired when the viewer is disposed
+ */
+export class Glimmer extends EventTarget {
   settings: Settings
   viewer: Viewer
   environment: Environment
@@ -12,6 +22,8 @@ export class Glimmer {
   model_manager: ModelManager
 
   constructor(container: HTMLElement, initialSettings: Partial<SettingsType>) {
+    super() // EventTarget
+
     // 1. Settings is first
     this.settings = Settings.use(initialSettings)
     // 2. Viewer is next, it needs a container and settings
@@ -30,12 +42,33 @@ export class Glimmer {
   }
 
   async initialize() {
-    // 1. Load environment
-    await this.environment.ready
-    // 2. Load models
-    await this.model_manager.ready
-    // 3. Only now, Sun can fit to scene
-    this.sun.update()
+    try {
+      // 1. Load environment
+      await this.environment.ready
+      // 2. Load models
+      await this.model_manager.ready
+      // 3. Only now, Sun can fit to scene
+      this.sun.update()
+
+      // Emit ready event
+      this.dispatchEvent(new CustomEvent('ready'))
+    } catch (error) {
+      const glimmer_error = new GlimmerError(
+        `Failed to initialize Glimmer: ${error instanceof Error ? error.message : error}`,
+        'Glimmer',
+        ERROR_CODES.RENDERER_INIT_FAILED,
+        { error }
+      )
+
+      // Emit error event
+      this.dispatchEvent(
+        new CustomEvent('error', {
+          detail: { error: glimmer_error },
+        })
+      )
+
+      throw glimmer_error
+    }
   }
 
   public dispose(): void {
@@ -43,5 +76,8 @@ export class Glimmer {
     this.environment?.dispose()
     this.model_manager?.dispose()
     this.viewer?.dispose()
+
+    // Emit dispose event
+    this.dispatchEvent(new CustomEvent('dispose'))
   }
 }
