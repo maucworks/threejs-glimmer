@@ -258,22 +258,22 @@
       try {
         console.log('Initializing Glimmer...')
         
-        glimmer = new Glimmer({
-          container: document.getElementById('viewer-container'),
-          settings: {
+        glimmer = new Glimmer(
+          document.getElementById('viewer-container'),
+          {
             environment: {
               type: 'sky',
               transparent: false
             },
             models: [
               {
-                url: '/max-var.glb',
+                url: '/assets/models/max-var.glb',
                 shadow: true,
                 visible: true
               }
             ]
           }
-        })
+        )
 
         await glimmer.initialize()
         console.log('Glimmer initialized!')
@@ -328,7 +328,8 @@
         section_box.enter_edit_mode(
           glimmer.viewer.scene,
           glimmer.viewer.camera,
-          glimmer.viewer.renderer.domElement
+          glimmer.viewer.renderer.domElement,
+          glimmer.viewer.controls
         )
 
         toggle_btn.textContent = 'Exit Edit Mode'

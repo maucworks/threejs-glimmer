@@ -22,6 +22,7 @@ export class SectionBox extends EventTarget {
   private active_handle?: PlaneHandle
   private drag_start_value: number = 0
   private drag_start_mouse: THREE.Vector2 = new THREE.Vector2()
+  private orbit_controls?: any
 
   constructor(initial_bounds?: SectionBoxBounds) {
     super()
@@ -97,8 +98,9 @@ export class SectionBox extends EventTarget {
   /**
    * Enters edit mode: shows box helper and draggable plane handles
    */
-  enter_edit_mode(scene: THREE.Scene, camera: THREE.Camera, domElement: HTMLElement) {
+  enter_edit_mode(scene: THREE.Scene, camera: THREE.Camera, domElement: HTMLElement, orbitControls?: any) {
     this.edit_mode = true
+    this.orbit_controls = orbitControls
 
     // Show box wireframe
     this.box_helper = new THREE.Box3Helper(this.bounds, 0xff6b6b)
@@ -175,6 +177,11 @@ export class SectionBox extends EventTarget {
           this.drag_start_value = this.bounds[side][axis]
           this.drag_start_mouse.copy(mouse)
           domElement.style.cursor = 'grabbing'
+          
+          // Disable orbit controls during drag
+          if (this.orbit_controls) {
+            this.orbit_controls.enabled = false
+          }
         }
       }
     }
@@ -240,6 +247,11 @@ export class SectionBox extends EventTarget {
       if (this.active_handle) {
         this.active_handle = undefined
         domElement.style.cursor = 'default'
+        
+        // Re-enable orbit controls
+        if (this.orbit_controls) {
+          this.orbit_controls.enabled = true
+        }
       }
     }
 
