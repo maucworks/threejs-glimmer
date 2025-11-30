@@ -1,6 +1,7 @@
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader";
+import { GlimmerError, ERROR_CODES } from "../utils/error";
 
 export class ModelLoader {
   private gltf_loader: GLTFLoader;
@@ -26,7 +27,16 @@ export class ModelLoader {
           resolve(gltf);
         },
         undefined,
-        (err) => reject(err),
+        (err) => {
+          reject(
+            new GlimmerError(
+              `Failed to load model from ${url}`,
+              'ModelLoader',
+              ERROR_CODES.MODEL_LOAD_FAILED,
+              { url, error: err }
+            )
+          );
+        },
       );
     });
   }

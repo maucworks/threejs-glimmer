@@ -103,7 +103,7 @@ describe('Environment Error Handling', () => {
       ;(RGBELoader as any).mockImplementation(() => ({ load: mockLoad }))
 
       await expect(environment.update({ type: 'hdr', url: 'test.hdr' }))
-        .rejects.toThrow('Failed to update environment: HDR loading failed')
+        .rejects.toThrow('Failed to load HDR texture from test.hdr')
 
       // Verify fallback behavior - should clear and set color environment
       // Background should be set to a Color instance, environment should be null

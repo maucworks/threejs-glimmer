@@ -8,6 +8,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { Settings } from '../settings'
 import { Viewer } from '../viewer'
 import { log } from '../utils/log'
+import { GlimmerError, ERROR_CODES } from '../utils/error'
 
 export class Environment {
   private settings: Settings
@@ -61,7 +62,12 @@ export class Environment {
       log.error('Error updating environment:', error)
       this.clear_environment()
       this.set_color_environment()
-      throw new Error(`Failed to update environment: ${error instanceof Error ? error.message : error}`)
+      throw new GlimmerError(
+        `Failed to update environment: ${error instanceof Error ? error.message : error}`,
+        'Environment',
+        ERROR_CODES.HDR_LOAD_FAILED,
+        { type, url, error }
+      )
     }
   }
 
@@ -121,7 +127,14 @@ export class Environment {
         undefined,
         (error) => {
           log.error('Error loading HDR texture:', error)
-          reject(error)
+          reject(
+            new GlimmerError(
+              `Failed to load HDR texture from ${url}`,
+              'Environment',
+              ERROR_CODES.HDR_LOAD_FAILED,
+              { url, ultra, error }
+            )
+          )
         }
       )
     })

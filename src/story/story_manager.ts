@@ -3,6 +3,7 @@ import DOMPurify from 'dompurify'
 import type { Glimmer } from '../glimmer'
 import { StorySchema, StorySlideSchema, type StoryType, type StorySlideType, type AnnotationType } from './schema'
 import { log } from '../utils/log'
+import { GlimmerError, ERROR_CODES } from '../utils/error'
 
 /**
  * StoryManager orchestrates state-based 3D scene transitions for narrative experiences.
@@ -42,7 +43,12 @@ export class StoryManager extends EventTarget {
         this.story = StorySchema.parse(parsed)
       } catch (error) {
         log.error('Failed to parse story JSON:', error)
-        throw new Error(`Invalid story JSON: ${error instanceof Error ? error.message : error}`)
+        throw new GlimmerError(
+          `Invalid story JSON: ${error instanceof Error ? error.message : error}`,
+          'StoryManager',
+          ERROR_CODES.INVALID_STORY_JSON,
+          { error }
+        )
       }
     } else {
       this.story = StorySchema.parse(story)
