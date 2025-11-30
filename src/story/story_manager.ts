@@ -6,6 +6,7 @@ import { log } from '../utils/log'
 import { GlimmerError, ERROR_CODES } from '../utils/error'
 import { Annotation2DRenderer } from './annotation_2d_renderer'
 import { Annotation3DRenderer } from './annotation_3d_renderer'
+import { TriggerManager } from './trigger_manager'
 
 /**
  * StoryManager orchestrates state-based 3D scene transitions for narrative experiences.
@@ -24,12 +25,7 @@ export class StoryManager extends EventTarget {
   private annotation_container: HTMLElement
   private annotation_2d_renderer: Annotation2DRenderer
   private annotation_3d_renderer: Annotation3DRenderer
-
-  // Event trigger tracking
-  private forward_triggers: Set<HTMLElement | string> = new Set()
-  private backward_triggers: Set<HTMLElement | string> = new Set()
-  private home_triggers: Set<HTMLElement | string> = new Set()
-  private trigger_handlers: Map<HTMLElement | string, () => void> = new Map()
+  private trigger_manager: TriggerManager
 
   /**
    * Create a new StoryManager instance
@@ -71,6 +67,9 @@ export class StoryManager extends EventTarget {
       scene: this.glimmer.viewer.scene,
       group_name: 'story-annotations',
     })
+
+    // Create trigger manager
+    this.trigger_manager = new TriggerManager()
 
     // Navigate to first slide
     this.goto(0)
@@ -150,11 +149,7 @@ export class StoryManager extends EventTarget {
    * @param trigger DOM element or custom event name
    */
   public register_forward(trigger: HTMLElement | string): void {
-    this.forward_triggers.add(trigger)
-    const handler = () => this.next()
-    this.trigger_handlers.set(trigger, handler)
-    this._bind_trigger(trigger, handler)
-    log.info('Registered forward trigger:', trigger)
+    this.trigger_manager.register('forward', trigger, () => this.next())
   }
 
   /**
@@ -162,11 +157,7 @@ export class StoryManager extends EventTarget {
    * @param trigger DOM element or custom event name
    */
   public register_backward(trigger: HTMLElement | string): void {
-    this.backward_triggers.add(trigger)
-    const handler = () => this.prev()
-    this.trigger_handlers.set(trigger, handler)
-    this._bind_trigger(trigger, handler)
-    log.info('Registered backward trigger:', trigger)
+    this.trigger_manager.register('backward', trigger, () => this.prev())
   }
 
   /**
@@ -174,11 +165,7 @@ export class StoryManager extends EventTarget {
    * @param trigger DOM element or custom event name
    */
   public register_home(trigger: HTMLElement | string): void {
-    this.home_triggers.add(trigger)
-    const handler = () => this.home()
-    this.trigger_handlers.set(trigger, handler)
-    this._bind_trigger(trigger, handler)
-    log.info('Registered home trigger:', trigger)
+    this.trigger_manager.register('home', trigger, () => this.home())
   }
 
   /**
@@ -497,14 +484,8 @@ export class StoryManager extends EventTarget {
     // Stop orbit animation (if running)
     this.glimmer.viewer.stop_camera_orbit_animation()
 
-    // Remove all event listeners
-    for (const [trigger, handler] of this.trigger_handlers.entries()) {
-      this._unbind_trigger(trigger, handler)
-    }
-    this.trigger_handlers.clear()
-    this.forward_triggers.clear()
-    this.backward_triggers.clear()
-    this.home_triggers.clear()
+    // Dispose trigger manager
+    this.trigger_manager.dispose()
 
     // Remove annotation containers
     this.annotation_container.remove()
@@ -519,28 +500,6 @@ export class StoryManager extends EventTarget {
     this.glimmer.viewer.camera.position.set(...camera.position)
     this.glimmer.viewer.controls.target.set(...camera.target)
     this.glimmer.viewer.controls.update()
-  }
-
-  /**
-   * Bind a trigger (DOM element click or custom window event)
-   */
-  private _bind_trigger(trigger: HTMLElement | string, handler: () => void): void {
-    if (typeof trigger === 'string') {
-      window.addEventListener(trigger, handler)
-    } else {
-      trigger.addEventListener('click', handler)
-    }
-  }
-
-  /**
-   * Unbind a trigger
-   */
-  private _unbind_trigger(trigger: HTMLElement | string, handler: () => void): void {
-    if (typeof trigger === 'string') {
-      window.removeEventListener(trigger, handler)
-    } else {
-      trigger.removeEventListener('click', handler)
-    }
   }
 
   /**
