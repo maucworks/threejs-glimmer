@@ -279,7 +279,9 @@ export class SectionBox extends EventTarget {
    */
   private convert_to_brush(object: THREE.Group | THREE.Mesh): Brush {
     if (object instanceof THREE.Mesh) {
-      return new Brush(object.geometry, object.material)
+      const brush = new Brush(object.geometry, object.material)
+      brush.applyMatrix4(object.matrixWorld)
+      return brush
     }
 
     // Merge multiple meshes if Group
@@ -288,7 +290,10 @@ export class SectionBox extends EventTarget {
 
     object.traverse((child) => {
       if (child instanceof THREE.Mesh) {
-        geometries.push(child.geometry)
+        // Clone and apply world transform
+        const geometry = child.geometry.clone()
+        geometry.applyMatrix4(child.matrixWorld)
+        geometries.push(geometry)
         materials.push(child.material as THREE.Material)
       }
     })
@@ -297,7 +302,12 @@ export class SectionBox extends EventTarget {
       throw new Error('No meshes found in object')
     }
 
-    // Merge geometries
+    if (geometries.length === 1) {
+      // Single mesh - no need to merge
+      return new Brush(geometries[0], materials[0])
+    }
+
+    // Merge geometries with material groups
     const merged = BufferGeometryUtils.mergeGeometries(geometries, true)
     if (!merged) {
       throw new Error('Failed to merge geometries')
