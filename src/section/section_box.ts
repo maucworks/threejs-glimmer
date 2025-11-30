@@ -284,36 +284,50 @@ export class SectionBox extends EventTarget {
       return brush
     }
 
-    // Merge multiple meshes if Group
-    const geometries: THREE.BufferGeometry[] = []
-    const materials: THREE.Material[] = []
-
+    // Collect all meshes
+    const meshes: THREE.Mesh[] = []
     object.traverse((child) => {
       if (child instanceof THREE.Mesh) {
-        // Clone and apply world transform
-        const geometry = child.geometry.clone()
-        geometry.applyMatrix4(child.matrixWorld)
-        geometries.push(geometry)
-        materials.push(child.material as THREE.Material)
+        meshes.push(child)
       }
     })
 
-    if (geometries.length === 0) {
+    if (meshes.length === 0) {
       throw new Error('No meshes found in object')
     }
 
-    if (geometries.length === 1) {
+    if (meshes.length === 1) {
       // Single mesh - no need to merge
-      return new Brush(geometries[0], materials[0])
+      const brush = new Brush(meshes[0].geometry, meshes[0].material)
+      brush.applyMatrix4(meshes[0].matrixWorld)
+      return brush
     }
 
-    // Merge geometries with material groups
-    const merged = BufferGeometryUtils.mergeGeometries(geometries, true)
-    if (!merged) {
-      throw new Error('Failed to merge geometries')
+    // Multiple meshes - perform CSG union on all of them
+    let result: Brush | null = null
+
+    for (const mesh of meshes) {
+      const brush = new Brush(mesh.geometry, mesh.material)
+      brush.applyMatrix4(mesh.matrixWorld)
+
+      if (!result) {
+        result = brush
+      } else {
+        // Union this brush with the accumulated result
+        const unionEvaluator = new Evaluator()
+        unionEvaluator.useGroups = true
+        const unionMesh: THREE.Mesh = unionEvaluator.evaluate(result, brush, 0) // 0 = ADDITION/UNION
+        
+        // Convert mesh back to brush for next iteration
+        result = new Brush(unionMesh.geometry, unionMesh.material)
+      }
     }
 
-    return new Brush(merged, materials)
+    if (!result) {
+      throw new Error('Failed to create brush from meshes')
+    }
+
+    return result
   }
 
   /**
