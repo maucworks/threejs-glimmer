@@ -53,9 +53,11 @@ export class SectionBox extends EventTarget {
     this.bounds.getCenter(center)
 
     const geometry = new THREE.BoxGeometry(size.x, size.y, size.z)
+    
+    // Translate geometry to center position
+    geometry.translate(center.x, center.y, center.z)
+    
     const brush = new Brush(geometry)
-
-    brush.position.copy(center)
     brush.updateMatrixWorld()
 
     return brush
