@@ -191,21 +191,21 @@ describe('Viewer', () => {
     it('should start camera orbit animation', () => {
       viewer.start_camera_orbit_animation(30, true)
 
-      expect((viewer as any)._orbit_animation_id).toBeDefined()
+      expect((viewer as any).orbit_controller._orbit_animation_id).toBeDefined()
     })
 
     it('should stop camera orbit animation', () => {
       viewer.start_camera_orbit_animation(30, true)
       viewer.stop_camera_orbit_animation()
 
-      expect((viewer as any)._orbit_animation_id).toBeUndefined()
+      expect((viewer as any).orbit_controller._orbit_animation_id).toBeUndefined()
     })
 
     it('should schedule orbit restart', () => {
       vi.useFakeTimers()
 
       viewer.schedule_camera_orbit_restart(1000)
-      expect((viewer as any)._orbit_restart_timeout_id).toBeDefined()
+      expect((viewer as any).orbit_controller._orbit_restart_timeout_id).toBeDefined()
 
       vi.useRealTimers()
     })
@@ -249,7 +249,7 @@ describe('Viewer', () => {
 
       viewer.dispose()
 
-      expect((viewer as any)._orbit_animation_id).toBeUndefined()
+      expect((viewer as any).orbit_controller._orbit_animation_id).toBeUndefined()
     })
   })
 

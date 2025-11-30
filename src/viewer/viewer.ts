@@ -5,6 +5,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls'
 
 import { Settings } from '../settings'
 import { Cursor3D } from '../utils/cursor_3d'
+import { OrbitController } from './orbit_controller'
 export type AnimationCallback = (delta: number) => void
 import { log } from '../utils/log'
 
@@ -46,11 +47,8 @@ export class Viewer extends EventTarget {
   public controls: OrbitControls
 
   private container: HTMLElement
+  private orbit_controller: OrbitController
   // private pmremGenerator: THREE.PMREMGenerator;
-  private _orbit_animation_id?: number
-  private _orbit_restart_timeout_id?: number
-  private _orbit_duration_seconds: number = 45 // Default: 5 seconds per revolution
-  private _orbit_clockwise: boolean = true
   private _resize_handler = () => this.onWindowResize()
   // animation mixers for loaded models
   private clock = new THREE.Clock()
@@ -87,6 +85,8 @@ export class Viewer extends EventTarget {
     // CAMERA CONTROLS
     this.controls = new OrbitControls(this.camera, this.renderer.domElement)
     this.controls.enableDamping = false
+    // Create orbit controller
+    this.orbit_controller = new OrbitController(this.camera, this.controls, this.renderer, this.scene)
     // Setup camera orbit animation user interaction
     this._setup_orbit_animation_user_override()
     // Handle window resizing
@@ -240,79 +240,14 @@ export class Viewer extends EventTarget {
    * @param ease_in_seconds How long (in seconds) to ease-in at the start (default 1).
    */
   public start_camera_orbit_animation(duration_seconds?: number, clockwise?: boolean, ease_in_seconds = 1) {
-    if (!duration_seconds) {
-      duration_seconds = 30
-    }
-    this._orbit_duration_seconds = duration_seconds
-    if (clockwise === undefined) {
-      clockwise = true
-    }
-    this._orbit_clockwise = clockwise
-
-    this.stop_camera_orbit_animation()
-
-    const duration = duration_seconds ?? this._orbit_duration_seconds
-    const direction = clockwise ?? this._orbit_clockwise
-
-    const start_pos = this.camera.position.clone()
-    const target = this.controls.target.clone()
-
-    // Project lookat to camera height (horizontal plane)
-    const horizontal_target = target.clone()
-    horizontal_target.y = start_pos.y
-
-    const radius = start_pos.distanceTo(horizontal_target)
-
-    const TWO_PI = Math.PI * 2
-    const start_time = performance.now()
-
-    // Find start angle in XZ plane
-    const dx = start_pos.x - horizontal_target.x
-    const dz = start_pos.z - horizontal_target.z
-    const start_angle = Math.atan2(dz, dx)
-
-    // Easing function: easeInSine for smooth start
-    const ease_in = (t: number) => 1 - Math.cos((t * Math.PI) / 2)
-
-    const animate = (now: number) => {
-      const elapsed = (now - start_time) / 1000
-      let orbit_progress = 0
-
-      if (elapsed < ease_in_seconds) {
-        // Ease-in phase: progress is eased from 0 to ease_in_seconds
-        orbit_progress = ease_in(elapsed / ease_in_seconds) * ease_in_seconds
-      } else {
-        // After ease-in: linear progress at full speed
-        orbit_progress = elapsed - ease_in_seconds + ease_in(1) * ease_in_seconds
-      }
-
-      // Map orbit_progress to [0, duration]
-      const t = (orbit_progress % duration) / duration
-      const angle = start_angle + (direction ? -1 : 1) * t * TWO_PI
-
-      const x = horizontal_target.x + Math.cos(angle) * radius
-      const z = horizontal_target.z + Math.sin(angle) * radius
-      const new_pos = new THREE.Vector3(x, start_pos.y, z)
-
-      this.camera.position.copy(new_pos)
-      this.camera.lookAt(target)
-      this.controls.target.copy(target)
-      this.renderer.render(this.scene, this.camera)
-
-      this._orbit_animation_id = requestAnimationFrame(animate)
-    }
-
-    this._orbit_animation_id = requestAnimationFrame(animate)
+    this.orbit_controller.start_animation(duration_seconds, clockwise, ease_in_seconds)
   }
 
   /**
    * Stops any ongoing camera orbit animation.
    */
   public stop_camera_orbit_animation() {
-    if (this._orbit_animation_id) {
-      cancelAnimationFrame(this._orbit_animation_id)
-      this._orbit_animation_id = undefined
-    }
+    this.orbit_controller.stop_animation()
   }
 
   /**
@@ -320,13 +255,7 @@ export class Viewer extends EventTarget {
    * @param timeout_ms Timeout in milliseconds (default: 5000ms).
    */
   public schedule_camera_orbit_restart(timeout_ms = 5000) {
-    if (this._orbit_restart_timeout_id) {
-      clearTimeout(this._orbit_restart_timeout_id)
-    }
-    this._orbit_restart_timeout_id = window.setTimeout(() => {
-      // Always restore the original speed/direction
-      this.start_camera_orbit_animation(this._orbit_duration_seconds, this._orbit_clockwise)
-    }, timeout_ms)
+    this.orbit_controller.schedule_restart(timeout_ms)
   }
 
   /**
@@ -336,21 +265,15 @@ export class Viewer extends EventTarget {
    * @private
    */
   private _setup_orbit_animation_user_override() {
-    this.controls.addEventListener('start', () => {
-      this.stop_camera_orbit_animation()
-      if (this._orbit_restart_timeout_id) {
-        clearTimeout(this._orbit_restart_timeout_id)
-        this._orbit_restart_timeout_id = undefined
-      }
+    // Setup orbit controller to handle user interactions
+    this.orbit_controller.setup_user_override()
 
-      // Emit orbitstart event
+    // Forward orbit events from controller to viewer
+    this.orbit_controller.addEventListener('orbitstart', () => {
       this.dispatchEvent(new CustomEvent('orbitstart', { detail: {} }))
     })
 
-    this.controls.addEventListener('end', () => {
-      this.schedule_camera_orbit_restart()
-
-      // Emit orbitstop event
+    this.orbit_controller.addEventListener('orbitstop', () => {
       this.dispatchEvent(new CustomEvent('orbitstop', { detail: {} }))
     })
 
@@ -444,7 +367,7 @@ export class Viewer extends EventTarget {
   }
 
   public dispose(): void {
-    this.stop_camera_orbit_animation()
+    this.orbit_controller.dispose()
     this.disable_3d_cursor()
     if (this.cursor_3d) {
       this.cursor_3d.dispose()
