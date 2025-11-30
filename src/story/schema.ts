@@ -20,6 +20,24 @@ export const AnnotationSchema = z.object({
 export type AnnotationType = z.infer<typeof AnnotationSchema>
 
 /**
+ * Schema for section box bounds
+ */
+export const SectionBoxBoundsSchema = z.object({
+  min: z.object({
+    x: z.number(),
+    y: z.number(),
+    z: z.number(),
+  }),
+  max: z.object({
+    x: z.number(),
+    y: z.number(),
+    z: z.number(),
+  }),
+})
+
+export type SectionBoxBoundsType = z.infer<typeof SectionBoxBoundsSchema>
+
+/**
  * Schema for a single slide in the story
  */
 export const StorySlideSchema = z.object({
@@ -38,6 +56,10 @@ export const StorySlideSchema = z.object({
 
   // Optional annotations
   annotations: z.array(AnnotationSchema).optional(),
+
+  // Optional section box
+  section_box: SectionBoxBoundsSchema.optional(),
+  section_box_enabled: z.boolean().optional().default(false),
 })
 
 export type StorySlideType = z.infer<typeof StorySlideSchema>
