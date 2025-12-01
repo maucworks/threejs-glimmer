@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Glimmer Demos</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+      background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+      color: #ffffff;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 20px;
+    }
+
+    .container {
+      max-width: 1200px;
+      width: 100%;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 60px;
+    }
+
+    h1 {
+      font-size: 48px;
+      font-weight: 700;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 16px;
+    }
+
+    .subtitle {
+      font-size: 18px;
+      color: #aaaaaa;
+      font-weight: 400;
+    }
+
+    .demo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 24px;
+      margin-bottom: 40px;
+    }
+
+    .demo-card {
+      background: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 28px;
+      transition: all 0.3s ease;
+      text-decoration: none;
+      color: inherit;
+      display: block;
+    }
+
+    .demo-card:hover {
+      transform: translateY(-8px);
+      border-color: rgba(102, 126, 234, 0.5);
+      box-shadow: 0 12px 32px rgba(102, 126, 234, 0.2);
+    }
+
+    .demo-icon {
+      font-size: 48px;
+      margin-bottom: 16px;
+      display: block;
+    }
+
+    .demo-title {
+      font-size: 22px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      color: #ffffff;
+    }
+
+    .demo-description {
+      font-size: 14px;
+      line-height: 1.6;
+      color: #aaaaaa;
+      margin-bottom: 16px;
+    }
+
+    .demo-features {
+      list-style: none;
+      padding: 0;
+    }
+
+    .demo-features li {
+      font-size: 12px;
+      color: #888888;
+      padding: 4px 0;
+      padding-left: 20px;
+      position: relative;
+    }
+
+    .demo-features li:before {
+      content: "→";
+      position: absolute;
+      left: 0;
+      color: #667eea;
+    }
+
+    .section-title {
+      font-size: 28px;
+      font-weight: 600;
+      margin-bottom: 24px;
+      margin-top: 40px;
+      color: #ffffff;
+      border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+      padding-bottom: 12px;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 60px;
+      padding-top: 40px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      color: #666666;
+      font-size: 14px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-top: 12px;
+    }
+
+    .badge.new {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+
+    .badge.experimental {
+      background: rgba(240, 147, 251, 0.2);
+      color: #f093fb;
+      border: 1px solid rgba(240, 147, 251, 0.3);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>✨ Glimmer Demos</h1>
+      <p class="subtitle">Interactive demonstrations of Glimmer 3D engine features</p>
+    </header>
+
+    <h2 class="section-title">🎯 Core Features</h2>
+    <div class="demo-grid">
+      <a href="raycaster-anchor-demo.html" class="demo-card">
+        <span class="demo-icon">🎯</span>
+        <h3 class="demo-title">Raycaster Anchor</h3>
+        <p class="demo-description">
+          Click objects to place anchors at raycast hit points with surface normals
+        </p>
+        <ul class="demo-features">
+          <li>Click to place anchors</li>
+          <li>Surface normal visualization</li>
+          <li>Debug log with coordinates</li>
+          <li>UV mapping data</li>
+        </ul>
+      </a>
+
+      <a href="gizmo-section-box-demo.html" class="demo-card">
+        <span class="demo-icon">📦</span>
+        <h3 class="demo-title">Section Box Gizmo</h3>
+        <p class="demo-description">
+          Interactive 3D bounds editor with drag handles for precise control
+        </p>
+        <ul class="demo-features">
+          <li>Drag handles on all 6 planes</li>
+          <li>Real-time coordinate updates</li>
+          <li>Bounds size calculation</li>
+          <li>Event-based architecture</li>
+        </ul>
+        <span class="badge new">New</span>
+      </a>
+
+      <a href="csg-section-box-demo.html" class="demo-card">
+        <span class="demo-icon">✂️</span>
+        <h3 class="demo-title">Section Box CSG</h3>
+        <p class="demo-description">
+          Apply CSG operations to slice geometry with section box bounds
+        </p>
+        <ul class="demo-features">
+          <li>CSG geometry slicing</li>
+          <li>Mesh count & vertex stats</li>
+          <li>Original state restoration</li>
+          <li>Performance metrics</li>
+        </ul>
+        <span class="badge new">New</span>
+      </a>
+    </div>
+
+    <h2 class="section-title">🎮 Transform Gizmos</h2>
+    <div class="demo-grid">
+      <a href="gizmo-move-demo.html" class="demo-card">
+        <span class="demo-icon">🎮</span>
+        <h3 class="demo-title">Move Gizmo</h3>
+        <p class="demo-description">
+          Translate objects along X, Y, Z axes with visual arrow handles
+        </p>
+        <ul class="demo-features">
+          <li>3-axis arrow handles</li>
+          <li>Constrained movement</li>
+          <li>Position delta tracking</li>
+          <li>Multi-object support</li>
+        </ul>
+        <span class="badge new">New</span>
+      </a>
+
+      <a href="gizmo-rotate-demo.html" class="demo-card">
+        <span class="demo-icon">🔄</span>
+        <h3 class="demo-title">Rotate Gizmo</h3>
+        <p class="demo-description">
+          Rotate objects around X, Y, Z axes using circular ring handles
+        </p>
+        <ul class="demo-features">
+          <li>3-axis rotation rings</li>
+          <li>Angle tracking (deg/rad)</li>
+          <li>Visual feedback</li>
+          <li>Smooth interpolation</li>
+        </ul>
+        <span class="badge new">New</span>
+      </a>
+    </div>
+
+    <h2 class="section-title">📚 Legacy Demos</h2>
+    <div class="demo-grid">
+      <a href="section-box-demo.html" class="demo-card">
+        <span class="demo-icon">🔪</span>
+        <h3 class="demo-title">Section Box (Legacy)</h3>
+        <p class="demo-description">
+          Original section box implementation with integrated gizmo and CSG
+        </p>
+        <ul class="demo-features">
+          <li>Combined gizmo + CSG</li>
+          <li>Model-based slicing</li>
+          <li>Original architecture</li>
+        </ul>
+      </a>
+
+      <a href="story-demo.html" class="demo-card">
+        <span class="demo-icon">📖</span>
+        <h3 class="demo-title">Story Authoring</h3>
+        <p class="demo-description">
+          Create interactive 3D stories with slides, annotations, and camera movements
+        </p>
+        <ul class="demo-features">
+          <li>Slide management</li>
+          <li>3D annotations</li>
+          <li>Camera transitions</li>
+          <li>Anchor editing</li>
+        </ul>
+      </a>
+    </div>
+
+    <footer>
+      <p>Built with Glimmer 3D Engine • L100 Project</p>
+      <p style="margin-top: 8px; font-size: 12px;">
+        Use arrow keys or buttons to navigate • Click objects to interact
+      </p>
+    </footer>
+  </div>
+</body>
+</html>

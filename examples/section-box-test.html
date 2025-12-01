@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Section Box - CSG Test</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #222;
+      color: #fff;
+    }
+    #viewer {
+      width: 100vw;
+      height: 100vh;
+    }
+    #controls {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      background: rgba(0,0,0,0.8);
+      padding: 20px;
+      border-radius: 8px;
+    }
+    button {
+      display: block;
+      width: 200px;
+      padding: 12px;
+      margin: 10px 0;
+      background: #667eea;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    button:hover {
+      background: #5568d3;
+    }
+  </style>
+</head>
+<body>
+  <div id="viewer"></div>
+  <div id="controls">
+    <h2>CSG Section Box Test</h2>
+    <button id="test-cube">Test with Cube</button>
+    <button id="test-sphere">Test with Sphere</button>
+    <button id="clear">Clear Scene</button>
+    <div id="log" style="margin-top: 20px; font-size: 12px; font-family: monospace;"></div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three'
+    import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls'
+    import { Brush, Evaluator, INTERSECTION } from 'three-bvh-csg'
+
+    const scene = new THREE.Scene()
+    scene.background = new THREE.Color(0x222222)
+
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000)
+    camera.position.set(5, 5, 5)
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true })
+    renderer.setSize(window.innerWidth, window.innerHeight)
+    document.getElementById('viewer').appendChild(renderer.domElement)
+
+    const controls = new OrbitControls(camera, renderer.domElement)
+    controls.enableDamping = true
+
+    // Lighting
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.5)
+    scene.add(ambientLight)
+
+    const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8)
+    directionalLight.position.set(5, 10, 5)
+    scene.add(directionalLight)
+
+    // Grid
+    const gridHelper = new THREE.GridHelper(10, 10)
+    scene.add(gridHelper)
+
+    const axesHelper = new THREE.AxesHelper(5)
+    scene.add(axesHelper)
+
+    let testObject = null
+    let sectionResult = null
+    const logEl = document.getElementById('log')
+
+    function log(msg) {
+      console.log(msg)
+      logEl.innerHTML += msg + '<br>'
+      logEl.scrollTop = logEl.scrollHeight
+    }
+
+    function clear() {
+      if (testObject) {
+        scene.remove(testObject)
+        testObject = null
+      }
+      if (sectionResult) {
+        scene.remove(sectionResult)
+        if (sectionResult.geometry) sectionResult.geometry.dispose()
+        if (sectionResult.material && typeof sectionResult.material.dispose === 'function') {
+          sectionResult.material.dispose()
+        }
+        sectionResult = null
+      }
+      logEl.innerHTML = ''
+    }
+
+    function testSectionBox(geometryType) {
+      clear()
+      log(`\n=== Testing ${geometryType} ===`)
+
+      // Create test geometry
+      let geometry
+      if (geometryType === 'cube') {
+        geometry = new THREE.BoxGeometry(2, 2, 2)
+      } else {
+        geometry = new THREE.SphereGeometry(1.5, 32, 32)
+      }
+
+      const material = new THREE.MeshStandardMaterial({ 
+        color: 0x00aaff,
+        side: THREE.DoubleSide
+      })
+      testObject = new THREE.Mesh(geometry, material)
+      testObject.position.set(0, 1, 0)
+      scene.add(testObject)
+
+      log(`Created ${geometryType} at position (0, 1, 0)`)
+
+      // Create section box bounds
+      const boxMin = new THREE.Vector3(-1, 0, -1)
+      const boxMax = new THREE.Vector3(1, 1.5, 1)
+      
+      log(`Section box bounds: min(${boxMin.x}, ${boxMin.y}, ${boxMin.z}) max(${boxMax.x}, ${boxMax.y}, ${boxMax.z})`)
+
+      // Create box geometry for section
+      const boxSize = new THREE.Vector3()
+      boxSize.subVectors(boxMax, boxMin)
+      
+      const boxCenter = new THREE.Vector3()
+      boxCenter.addVectors(boxMin, boxMax).multiplyScalar(0.5)
+
+      log(`Box size: (${boxSize.x}, ${boxSize.y}, ${boxSize.z})`)
+      log(`Box center: (${boxCenter.x}, ${boxCenter.y}, ${boxCenter.z})`)
+
+      const boxGeometry = new THREE.BoxGeometry(boxSize.x, boxSize.y, boxSize.z)
+      boxGeometry.translate(boxCenter.x, boxCenter.y, boxCenter.z)
+
+      // Create brushes
+      const objectBrush = new Brush(testObject.geometry, testObject.material)
+      objectBrush.applyMatrix4(testObject.matrixWorld)
+      
+      const boxBrush = new Brush(boxGeometry)
+      
+      log('Object brush position: (' + objectBrush.position.x.toFixed(2) + ', ' + objectBrush.position.y.toFixed(2) + ', ' + objectBrush.position.z.toFixed(2) + ')')
+      log('Box brush position: (' + boxBrush.position.x.toFixed(2) + ', ' + boxBrush.position.y.toFixed(2) + ', ' + boxBrush.position.z.toFixed(2) + ')')
+
+      // Perform CSG INTERSECTION
+      log('Performing CSG INTERSECTION...')
+      
+      const evaluator = new Evaluator()
+      evaluator.useGroups = true
+      
+      try {
+        sectionResult = evaluator.evaluate(objectBrush, boxBrush, INTERSECTION)
+        
+        log('CSG operation complete')
+        log('Result vertices: ' + sectionResult.geometry.attributes.position.count)
+
+        if (sectionResult.geometry.attributes.position.count > 0) {
+          // Hide original
+          testObject.visible = false
+          
+          // Add result to scene
+          scene.add(sectionResult)
+          log('✓ Section result added to scene')
+        } else {
+          log('✗ Empty result - no intersection found')
+        }
+      } catch (error) {
+        log('✗ CSG operation failed: ' + error.message)
+        console.error(error)
+      }
+    }
+
+    document.getElementById('test-cube').addEventListener('click', () => {
+      testSectionBox('cube')
+    })
+
+    document.getElementById('test-sphere').addEventListener('click', () => {
+      testSectionBox('sphere')
+    })
+
+    document.getElementById('clear').addEventListener('click', clear)
+
+    function animate() {
+      requestAnimationFrame(animate)
+      controls.update()
+      renderer.render(scene, camera)
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight
+      camera.updateProjectionMatrix()
+      renderer.setSize(window.innerWidth, window.innerHeight)
+    })
+
+    animate()
+    log('Ready! Click a test button to start.')
+  </script>
+</body>
+</html>

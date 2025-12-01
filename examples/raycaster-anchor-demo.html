@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Raycaster Anchor Demo</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+      background: #1a1a1a;
+      color: #ffffff;
+      overflow: hidden;
+    }
+
+    #viewer-container {
+      width: 100vw;
+      height: 100vh;
+      position: relative;
+      cursor: crosshair;
+    }
+
+    #controls {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(10px);
+      padding: 20px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      min-width: 320px;
+      max-width: 400px;
+      z-index: 1000;
+      max-height: calc(100vh - 40px);
+      overflow-y: auto;
+    }
+
+    h1 {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      color: #ffffff;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding-bottom: 12px;
+    }
+
+    .control-group {
+      margin-bottom: 20px;
+    }
+
+    .control-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: #aaaaaa;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px 16px;
+      margin-bottom: 8px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    button.danger {
+      background: linear-gradient(135deg, #ff6b6b 0%, #c92a2a 100%);
+    }
+
+    button:disabled {
+      background: #333333;
+      cursor: not-allowed;
+      opacity: 0.5;
+      transform: none;
+    }
+
+    .debug-log {
+      background: rgba(0, 0, 0, 0.6);
+      padding: 12px;
+      border-radius: 8px;
+      font-family: 'Courier New', monospace;
+      font-size: 11px;
+      line-height: 1.6;
+      color: #00ff00;
+      max-height: 400px;
+      overflow-y: auto;
+      border: 1px solid rgba(0, 255, 0, 0.3);
+    }
+
+    .debug-log .entry {
+      margin-bottom: 4px;
+      padding: 4px;
+      border-left: 2px solid rgba(0, 255, 0, 0.5);
+      padding-left: 8px;
+    }
+
+    .debug-log .timestamp {
+      color: #888;
+      margin-right: 8px;
+    }
+
+    .debug-log .hit {
+      color: #4a90e2;
+      border-left-color: rgba(74, 144, 226, 0.5);
+    }
+
+    .debug-log .miss {
+      color: #888;
+      border-left-color: rgba(136, 136, 136, 0.3);
+    }
+
+    .info-box {
+      background: rgba(255, 255, 255, 0.05);
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      line-height: 1.6;
+      color: #cccccc;
+      margin-top: 16px;
+      border-left: 3px solid #667eea;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .stat-item {
+      background: rgba(255, 255, 255, 0.05);
+      padding: 8px;
+      border-radius: 6px;
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 20px;
+      font-weight: 600;
+      color: #667eea;
+      display: block;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div id="viewer-container"></div>
+
+  <div id="controls">
+    <h1>🎯 Raycaster Anchor</h1>
+    
+    <div class="control-group">
+      <label>Controls</label>
+      <button id="clear-anchors" class="danger">Clear All Anchors</button>
+    </div>
+
+    <div class="control-group">
+      <label>Statistics</label>
+      <div class="stats">
+        <div class="stat-item">
+          <span class="stat-value" id="anchor-count">0</span>
+          <span class="stat-label">Anchors</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-value" id="click-count">0</span>
+          <span class="stat-label">Clicks</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <label>Debug Log (Raycast Results)</label>
+      <div id="debug-log" class="debug-log">
+        <div class="entry">
+          <span class="timestamp">--:--:--</span>
+          Click on objects to place anchors...
+        </div>
+      </div>
+    </div>
+
+    <div class="info-box">
+      <strong>Instructions:</strong><br>
+      1. Click on cube or sphere to place anchor<br>
+      2. Anchor appears at raycast hit point<br>
+      3. Watch debug log for hit coordinates<br>
+      4. Normal vector shows surface direction
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three'
+    import { Glimmer } from '../src/index.ts'
+    import { RaycastHelper } from '../src/viewer/raycast_helper.ts'
+
+    let glimmer
+    let raycast_helper
+    let test_objects = []
+    let anchors = []
+    let click_count = 0
+    let anchor_count = 0
+
+    // UI Elements
+    const clear_btn = document.getElementById('clear-anchors')
+    const debug_log = document.getElementById('debug-log')
+    const anchor_count_el = document.getElementById('anchor-count')
+    const click_count_el = document.getElementById('click-count')
+
+    // Debug logging
+    function log_debug(message, data = null, class_name = 'entry') {
+      const now = new Date()
+      const time = now.toTimeString().split(' ')[0]
+      const entry = document.createElement('div')
+      entry.className = class_name
+      
+      let content = `<span class="timestamp">${time}</span>${message}`
+      if (data) {
+        content += `<br>${JSON.stringify(data, null, 2)}`
+      }
+      
+      entry.innerHTML = content
+      debug_log.insertBefore(entry, debug_log.firstChild)
+      
+      // Keep only last 50 entries
+      while (debug_log.children.length > 50) {
+        debug_log.removeChild(debug_log.lastChild)
+      }
+      
+      console.log(`[${time}] ${message}`, data || '')
+    }
+
+    // Initialize Glimmer
+    async function init() {
+      try {
+        log_debug('Initializing viewer...')
+        
+        glimmer = new Glimmer(
+          document.getElementById('viewer-container'),
+          {
+            environment: {
+              type: 'sky',
+              transparent: false
+            },
+            models: []
+          }
+        )
+
+        await glimmer.initialize()
+        log_debug('Viewer initialized!')
+
+        // Add lights
+        add_lights()
+
+        // Create test geometry
+        create_test_geometry()
+        
+        // Setup raycaster
+        setup_raycaster()
+
+        log_debug('Demo ready! Click on objects to place anchors')
+
+      } catch (error) {
+        console.error('Failed to initialize:', error)
+        log_debug('ERROR: ' + error.message, null, 'entry')
+      }
+    }
+
+    function add_lights() {
+      // Add ambient light for overall illumination
+      const ambient_light = new THREE.AmbientLight(0xffffff, 0.5)
+      glimmer.viewer.scene.add(ambient_light)
+
+      // Add directional light for shadows and definition
+      const directional_light = new THREE.DirectionalLight(0xffffff, 1.0)
+      directional_light.position.set(5, 10, 5)
+      directional_light.castShadow = true
+      directional_light.shadow.camera.near = 0.1
+      directional_light.shadow.camera.far = 50
+      directional_light.shadow.camera.left = -10
+      directional_light.shadow.camera.right = 10
+      directional_light.shadow.camera.top = 10
+      directional_light.shadow.camera.bottom = -10
+      glimmer.viewer.scene.add(directional_light)
+
+      log_debug('Lights added to scene')
+    }
+
+    function create_test_geometry() {
+      // Create a cube
+      const cube_geometry = new THREE.BoxGeometry(2, 2, 2)
+      const cube_material = new THREE.MeshStandardMaterial({ 
+        color: 0x4a90e2,
+        metalness: 0.3,
+        roughness: 0.7
+      })
+      const cube = new THREE.Mesh(cube_geometry, cube_material)
+      cube.position.set(-2.5, 1, 0)
+      cube.castShadow = true
+      cube.receiveShadow = true
+      cube.name = 'Cube'
+      glimmer.viewer.scene.add(cube)
+      test_objects.push(cube)
+
+      // Create a sphere
+      const sphere_geometry = new THREE.SphereGeometry(1.2, 32, 32)
+      const sphere_material = new THREE.MeshStandardMaterial({ 
+        color: 0xe24a4a,
+        metalness: 0.3,
+        roughness: 0.7
+      })
+      const sphere = new THREE.Mesh(sphere_geometry, sphere_material)
+      sphere.position.set(2.5, 1, 0)
+      sphere.castShadow = true
+      sphere.receiveShadow = true
+      sphere.name = 'Sphere'
+      glimmer.viewer.scene.add(sphere)
+      test_objects.push(sphere)
+
+      // Create a ground plane
+      const ground_geometry = new THREE.PlaneGeometry(20, 20)
+      const ground_material = new THREE.MeshStandardMaterial({ 
+        color: 0x333333,
+        metalness: 0.1,
+        roughness: 0.9
+      })
+      const ground = new THREE.Mesh(ground_geometry, ground_material)
+      ground.rotation.x = -Math.PI / 2
+      ground.receiveShadow = true
+      ground.name = 'Ground'
+      glimmer.viewer.scene.add(ground)
+      test_objects.push(ground)
+
+      log_debug('Created test geometry', {
+        objects: test_objects.map(obj => obj.name)
+      })
+    }
+
+    function setup_raycaster() {
+      // Create raycast helper
+      raycast_helper = new RaycastHelper(
+        glimmer.viewer.camera,
+        glimmer.viewer.renderer.domElement,
+        test_objects
+      )
+
+      log_debug('Raycast helper initialized')
+
+      // Add click listener
+      glimmer.viewer.renderer.domElement.addEventListener('click', handle_click)
+    }
+
+    function handle_click(event) {
+      click_count++
+      click_count_el.textContent = click_count
+
+      // Perform raycast
+      const intersection = raycast_helper.raycast_from_event(event, test_objects)
+
+      if (intersection) {
+        // Hit detected - place anchor
+        const point = intersection.point
+        const normal = intersection.normal
+        const object = intersection.object
+
+        log_debug(`HIT: ${object.name}`, {
+          position: {
+            x: point.x.toFixed(3),
+            y: point.y.toFixed(3),
+            z: point.z.toFixed(3)
+          },
+          normal: {
+            x: normal.x.toFixed(3),
+            y: normal.y.toFixed(3),
+            z: normal.z.toFixed(3)
+          },
+          distance: intersection.distance.toFixed(3),
+          uv: intersection.uv ? {
+            u: intersection.uv.x.toFixed(3),
+            v: intersection.uv.y.toFixed(3)
+          } : null
+        }, 'entry hit')
+
+        place_anchor(point, normal, object.name)
+
+      } else {
+        // Miss
+        log_debug('MISS: No object hit', null, 'entry miss')
+      }
+    }
+
+    function place_anchor(position, normal, object_name) {
+      // Create anchor sphere
+      const anchor_geometry = new THREE.SphereGeometry(0.1, 16, 16)
+      const anchor_material = new THREE.MeshBasicMaterial({ 
+        color: 0xffff00,
+        transparent: true,
+        opacity: 0.8
+      })
+      const anchor = new THREE.Mesh(anchor_geometry, anchor_material)
+      anchor.position.copy(position)
+      glimmer.viewer.scene.add(anchor)
+
+      // Create normal arrow
+      const arrow_helper = new THREE.ArrowHelper(
+        normal,
+        position,
+        0.5,
+        0xff00ff,
+        0.2,
+        0.1
+      )
+      glimmer.viewer.scene.add(arrow_helper)
+
+      // Store for cleanup
+      anchors.push({ sphere: anchor, arrow: arrow_helper, position, normal, object_name })
+      
+      anchor_count++
+      anchor_count_el.textContent = anchor_count
+
+      log_debug('Anchor placed', {
+        count: anchor_count,
+        on_object: object_name
+      })
+    }
+
+    function clear_all_anchors() {
+      anchors.forEach(anchor => {
+        glimmer.viewer.scene.remove(anchor.sphere)
+        glimmer.viewer.scene.remove(anchor.arrow)
+        anchor.sphere.geometry.dispose()
+        anchor.sphere.material.dispose()
+      })
+
+      anchors = []
+      anchor_count = 0
+      anchor_count_el.textContent = anchor_count
+
+      log_debug('All anchors cleared')
+    }
+
+    // Clear anchors button
+    clear_btn.addEventListener('click', () => {
+      clear_all_anchors()
+    })
+
+    // Initialize on load
+    init()
+  </script>
+</body>
+</html>

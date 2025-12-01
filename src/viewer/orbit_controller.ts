@@ -27,6 +27,7 @@ export class OrbitController extends EventTarget {
   private _orbit_restart_timeout_id?: number
   private _orbit_duration_seconds: number = 45
   private _orbit_clockwise: boolean = true
+  private _auto_restart_enabled: boolean = true
 
   constructor(
     camera: THREE.PerspectiveCamera,
@@ -128,6 +129,9 @@ export class OrbitController extends EventTarget {
    * @param timeout_ms Timeout in milliseconds (default: 5000ms).
    */
   public schedule_restart(timeout_ms = 5000): void {
+    if (!this._auto_restart_enabled) {
+      return
+    }
     if (this._orbit_restart_timeout_id) {
       clearTimeout(this._orbit_restart_timeout_id)
     }
@@ -135,6 +139,18 @@ export class OrbitController extends EventTarget {
       // Always restore the original speed/direction
       this.start_animation(this._orbit_duration_seconds, this._orbit_clockwise)
     }, timeout_ms)
+  }
+
+  /**
+   * Enable or disable automatic orbit restart after user interaction
+   * @param enabled Whether to enable auto-restart (default: true)
+   */
+  public set_auto_restart(enabled: boolean): void {
+    this._auto_restart_enabled = enabled
+    if (!enabled && this._orbit_restart_timeout_id) {
+      clearTimeout(this._orbit_restart_timeout_id)
+      this._orbit_restart_timeout_id = undefined
+    }
   }
 
   /**
@@ -155,7 +171,9 @@ export class OrbitController extends EventTarget {
     })
 
     this.controls.addEventListener('end', () => {
-      this.schedule_restart()
+      if (this._auto_restart_enabled) {
+        this.schedule_restart()
+      }
       // Emit orbitstop event when user stops interacting
       this.dispatchEvent(new CustomEvent('orbitstop', { detail: {} }))
     })

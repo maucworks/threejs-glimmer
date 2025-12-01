@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Move Gizmo Demo</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+      background: #1a1a1a;
+      color: #ffffff;
+      overflow: hidden;
+    }
+
+    #viewer-container {
+      width: 100vw;
+      height: 100vh;
+      position: relative;
+    }
+
+    #controls {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(10px);
+      padding: 20px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      min-width: 320px;
+      max-width: 400px;
+      z-index: 1000;
+      max-height: calc(100vh - 40px);
+      overflow-y: auto;
+    }
+
+    h1 {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      color: #ffffff;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding-bottom: 12px;
+    }
+
+    .control-group {
+      margin-bottom: 20px;
+    }
+
+    .control-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: #aaaaaa;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px 16px;
+      margin-bottom: 8px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    button.selected {
+      background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    }
+
+    button.danger {
+      background: linear-gradient(135deg, #ff6b6b 0%, #c92a2a 100%);
+    }
+
+    button:disabled {
+      background: #333333;
+      cursor: not-allowed;
+      opacity: 0.5;
+      transform: none;
+    }
+
+    .debug-log {
+      background: rgba(0, 0, 0, 0.6);
+      padding: 12px;
+      border-radius: 8px;
+      font-family: 'Courier New', monospace;
+      font-size: 11px;
+      line-height: 1.6;
+      color: #00ff00;
+      max-height: 300px;
+      overflow-y: auto;
+      border: 1px solid rgba(0, 255, 0, 0.3);
+    }
+
+    .debug-log .entry {
+      margin-bottom: 4px;
+      padding: 4px;
+      border-left: 2px solid rgba(0, 255, 0, 0.5);
+      padding-left: 8px;
+    }
+
+    .debug-log .timestamp {
+      color: #888;
+      margin-right: 8px;
+    }
+
+    .debug-log .move {
+      color: #4a90e2;
+      border-left-color: rgba(74, 144, 226, 0.5);
+    }
+
+    .info-box {
+      background: rgba(255, 255, 255, 0.05);
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      line-height: 1.6;
+      color: #cccccc;
+      margin-top: 16px;
+      border-left: 3px solid #667eea;
+    }
+
+    .status {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      margin-top: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #888888;
+    }
+
+    .status.active {
+      background: rgba(102, 126, 234, 0.2);
+      color: #667eea;
+    }
+
+    .axis-legend {
+      display: flex;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .axis-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .axis-color {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+    }
+
+    .axis-color.x { background: #ff0000; }
+    .axis-color.y { background: #00ff00; }
+    .axis-color.z { background: #0000ff; }
+  </style>
+</head>
+<body>
+  <div id="viewer-container"></div>
+
+  <div id="controls">
+    <h1>🎮 Move Gizmo</h1>
+    
+    <div class="control-group">
+      <label>Select Object</label>
+      <button id="select-cube">Select Cube</button>
+      <button id="select-sphere">Select Sphere</button>
+      <button id="deselect" class="danger">Deselect</button>
+    </div>
+
+    <div class="control-group">
+      <label>Current Selection</label>
+      <div id="status" class="status">No object selected</div>
+    </div>
+
+    <div class="control-group">
+      <label>Gizmo Axes</label>
+      <div class="axis-legend">
+        <div class="axis-item">
+          <div class="axis-color x"></div>
+          <span>X Axis</span>
+        </div>
+        <div class="axis-item">
+          <div class="axis-color y"></div>
+          <span>Y Axis</span>
+        </div>
+        <div class="axis-item">
+          <div class="axis-color z"></div>
+          <span>Z Axis</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <label>Debug Log (Positions)</label>
+      <div id="debug-log" class="debug-log">
+        <div class="entry">
+          <span class="timestamp">--:--:--</span>
+          Select object and drag gizmo...
+        </div>
+      </div>
+    </div>
+
+    <div class="info-box">
+      <strong>Instructions:</strong><br>
+      1. Click button to select object<br>
+      2. Drag colored arrows to move<br>
+      3. Red=X, Green=Y, Blue=Z axes<br>
+      4. Watch debug log for position updates
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three'
+    import { Glimmer } from '../src/index.ts'
+    import { MoveGizmo } from '../src/gizmos/index.ts'
+
+    let glimmer
+    let move_gizmo
+    let cube, sphere
+    let selected_object = null
+
+    // UI Elements
+    const select_cube_btn = document.getElementById('select-cube')
+    const select_sphere_btn = document.getElementById('select-sphere')
+    const deselect_btn = document.getElementById('deselect')
+    const status_div = document.getElementById('status')
+    const debug_log = document.getElementById('debug-log')
+
+    // Debug logging
+    function log_debug(message, data = null, class_name = 'entry') {
+      const now = new Date()
+      const time = now.toTimeString().split(' ')[0]
+      const entry = document.createElement('div')
+      entry.className = class_name
+      
+      let content = `<span class="timestamp">${time}</span>${message}`
+      if (data) {
+        content += `<br>${JSON.stringify(data, null, 2)}`
+      }
+      
+      entry.innerHTML = content
+      debug_log.insertBefore(entry, debug_log.firstChild)
+      
+      // Keep only last 50 entries
+      while (debug_log.children.length > 50) {
+        debug_log.removeChild(debug_log.lastChild)
+      }
+      
+      console.log(`[${time}] ${message}`, data || '')
+    }
+
+    // Initialize Glimmer
+    async function init() {
+      try {
+        log_debug('Initializing viewer...')
+        
+        glimmer = new Glimmer(
+          document.getElementById('viewer-container'),
+          {
+            environment: {
+              type: 'sky',
+              transparent: false
+            },
+            models: []
+          }
+        )
+
+        await glimmer.initialize()
+        log_debug('Viewer initialized!')
+
+        // Disable auto-orbit animation for interactive demo
+        glimmer.viewer.set_auto_orbit(false)
+
+        // Add lights
+        add_lights()
+
+        // Create test geometry
+        create_test_geometry()
+        
+        // Setup move gizmo
+        setup_gizmo()
+
+        log_debug('Demo ready! Select an object to begin')
+
+      } catch (error) {
+        console.error('Failed to initialize:', error)
+        log_debug('ERROR: ' + error.message)
+      }
+    }
+
+    function add_lights() {
+      // Add ambient light for overall illumination
+      const ambient_light = new THREE.AmbientLight(0xffffff, 0.5)
+      glimmer.viewer.scene.add(ambient_light)
+
+      // Add directional light for shadows and definition
+      const directional_light = new THREE.DirectionalLight(0xffffff, 1.0)
+      directional_light.position.set(5, 10, 5)
+      directional_light.castShadow = true
+      directional_light.shadow.camera.near = 0.1
+      directional_light.shadow.camera.far = 50
+      directional_light.shadow.camera.left = -10
+      directional_light.shadow.camera.right = 10
+      directional_light.shadow.camera.top = 10
+      directional_light.shadow.camera.bottom = -10
+      glimmer.viewer.scene.add(directional_light)
+
+      log_debug('Lights added to scene')
+    }
+
+    function create_test_geometry() {
+      // Create a cube
+      const cube_geometry = new THREE.BoxGeometry(1.5, 1.5, 1.5)
+      const cube_material = new THREE.MeshStandardMaterial({ 
+        color: 0x4a90e2,
+        metalness: 0.3,
+        roughness: 0.7
+      })
+      cube = new THREE.Mesh(cube_geometry, cube_material)
+      cube.position.set(-2.5, 0.75, 0)
+      cube.castShadow = true
+      cube.receiveShadow = true
+      cube.name = 'Cube'
+      glimmer.viewer.scene.add(cube)
+
+      // Create a sphere
+      const sphere_geometry = new THREE.SphereGeometry(1, 32, 32)
+      const sphere_material = new THREE.MeshStandardMaterial({ 
+        color: 0xe24a4a,
+        metalness: 0.3,
+        roughness: 0.7
+      })
+      sphere = new THREE.Mesh(sphere_geometry, sphere_material)
+      sphere.position.set(2.5, 1, 0)
+      sphere.castShadow = true
+      sphere.receiveShadow = true
+      sphere.name = 'Sphere'
+      glimmer.viewer.scene.add(sphere)
+
+      // Create a ground plane
+      const ground_geometry = new THREE.PlaneGeometry(20, 20)
+      const ground_material = new THREE.MeshStandardMaterial({ 
+        color: 0x333333,
+        metalness: 0.1,
+        roughness: 0.9
+      })
+      const ground = new THREE.Mesh(ground_geometry, ground_material)
+      ground.rotation.x = -Math.PI / 2
+      ground.receiveShadow = true
+      glimmer.viewer.scene.add(ground)
+
+      log_debug('Created test geometry', {
+        cube_position: cube.position,
+        sphere_position: sphere.position
+      })
+    }
+
+    function setup_gizmo() {
+      // Create move gizmo
+      move_gizmo = new MoveGizmo()
+
+      log_debug('Move gizmo created')
+
+      // Listen for events
+      move_gizmo.addEventListener('movestart', (e) => {
+        const detail = e.detail
+        log_debug(`Move started on ${detail.axis.toUpperCase()} axis`, {
+          object: detail.object.name,
+          axis: detail.axis
+        }, 'entry move')
+      })
+
+      move_gizmo.addEventListener('move', (e) => {
+        const detail = e.detail
+        const pos = detail.position
+        log_debug(`Moving ${detail.object.name}`, {
+          position: {
+            x: pos.x.toFixed(3),
+            y: pos.y.toFixed(3),
+            z: pos.z.toFixed(3)
+          },
+          delta: {
+            x: detail.delta.x.toFixed(3),
+            y: detail.delta.y.toFixed(3),
+            z: detail.delta.z.toFixed(3)
+          }
+        }, 'entry move')
+      })
+
+      move_gizmo.addEventListener('moveend', (e) => {
+        const detail = e.detail
+        const pos = detail.position
+        log_debug(`Move ended`, {
+          object: detail.object.name,
+          final_position: {
+            x: pos.x.toFixed(3),
+            y: pos.y.toFixed(3),
+            z: pos.z.toFixed(3)
+          }
+        }, 'entry move')
+      })
+    }
+
+    function select_object(object) {
+      // Deselect current
+      if (selected_object) {
+        move_gizmo.disable(glimmer.viewer.scene)
+      }
+
+      // Select new
+      selected_object = object
+      move_gizmo.attach(object)
+      move_gizmo.enable(
+        glimmer.viewer.scene,
+        glimmer.viewer.camera,
+        glimmer.viewer.renderer.domElement,
+        glimmer.viewer.controls
+      )
+
+      // Update UI
+      status_div.textContent = `Selected: ${object.name}`
+      status_div.className = 'status active'
+
+      // Update buttons
+      select_cube_btn.classList.toggle('selected', object === cube)
+      select_sphere_btn.classList.toggle('selected', object === sphere)
+
+      log_debug(`Selected: ${object.name}`, {
+        position: object.position
+      })
+    }
+
+    function deselect_object() {
+      if (!selected_object) return
+
+      const obj_name = selected_object.name
+      move_gizmo.disable(glimmer.viewer.scene)
+      move_gizmo.detach()
+      selected_object = null
+
+      // Update UI
+      status_div.textContent = 'No object selected'
+      status_div.className = 'status'
+      select_cube_btn.classList.remove('selected')
+      select_sphere_btn.classList.remove('selected')
+
+      log_debug(`Deselected: ${obj_name}`)
+    }
+
+    // Button handlers
+    select_cube_btn.addEventListener('click', () => {
+      select_object(cube)
+    })
+
+    select_sphere_btn.addEventListener('click', () => {
+      select_object(sphere)
+    })
+
+    deselect_btn.addEventListener('click', () => {
+      deselect_object()
+    })
+
+    // Animation loop to update gizmo position
+    glimmer?.viewer.register_animation_callback(() => {
+      if (selected_object && move_gizmo) {
+        move_gizmo.update()
+      }
+    })
+
+    // Initialize on load
+    init()
+  </script>
+</body>
+</html>

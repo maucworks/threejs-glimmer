@@ -254,6 +254,15 @@ export class Viewer extends EventTarget {
   }
 
   /**
+   * Enable or disable automatic orbit restart after user interaction.
+   * When enabled, camera will automatically start orbiting after 5 seconds of inactivity.
+   * @param enabled Whether to enable auto-restart (default: true)
+   */
+  public set_auto_orbit(enabled: boolean) {
+    this.orbit_controller.set_auto_restart(enabled)
+  }
+
+  /**
    * Schedule the camera orbit animation to restart after a given timeout.
    * @param timeout_ms Timeout in milliseconds (default: 5000ms).
    */

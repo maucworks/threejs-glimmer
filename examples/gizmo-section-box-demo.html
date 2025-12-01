@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Section Box Gizmo Demo</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+      background: #1a1a1a;
+      color: #ffffff;
+      overflow: hidden;
+    }
+
+    #viewer-container {
+      width: 100vw;
+      height: 100vh;
+      position: relative;
+    }
+
+    #controls {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(10px);
+      padding: 20px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      min-width: 320px;
+      max-width: 400px;
+      z-index: 1000;
+      max-height: calc(100vh - 40px);
+      overflow-y: auto;
+    }
+
+    h1 {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      color: #ffffff;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding-bottom: 12px;
+    }
+
+    .control-group {
+      margin-bottom: 20px;
+    }
+
+    .control-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: #aaaaaa;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px 16px;
+      margin-bottom: 8px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    button.danger {
+      background: linear-gradient(135deg, #ff6b6b 0%, #c92a2a 100%);
+    }
+
+    button:disabled {
+      background: #333333;
+      cursor: not-allowed;
+      opacity: 0.5;
+      transform: none;
+    }
+
+    .debug-log {
+      background: rgba(0, 0, 0, 0.6);
+      padding: 12px;
+      border-radius: 8px;
+      font-family: 'Courier New', monospace;
+      font-size: 11px;
+      line-height: 1.6;
+      color: #00ff00;
+      max-height: 300px;
+      overflow-y: auto;
+      border: 1px solid rgba(0, 255, 0, 0.3);
+    }
+
+    .debug-log .entry {
+      margin-bottom: 4px;
+      padding: 4px;
+      border-left: 2px solid rgba(0, 255, 0, 0.5);
+      padding-left: 8px;
+    }
+
+    .debug-log .timestamp {
+      color: #888;
+      margin-right: 8px;
+    }
+
+    .info-box {
+      background: rgba(255, 255, 255, 0.05);
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      line-height: 1.6;
+      color: #cccccc;
+      margin-top: 16px;
+      border-left: 3px solid #667eea;
+    }
+
+    .status {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      margin-top: 8px;
+    }
+
+    .status.active {
+      background: rgba(102, 126, 234, 0.2);
+      color: #667eea;
+    }
+
+    .status.inactive {
+      background: rgba(255, 255, 255, 0.1);
+      color: #888888;
+    }
+  </style>
+</head>
+<body>
+  <div id="viewer-container"></div>
+
+  <div id="controls">
+    <h1>🎯 Section Box Gizmo</h1>
+    
+    <div class="control-group">
+      <label>Controls</label>
+      <button id="toggle-edit-mode">Enter Edit Mode</button>
+      <button id="reset-bounds">Reset Bounds</button>
+      <button id="clear-log" class="danger">Clear Log</button>
+    </div>
+
+    <div class="control-group">
+      <label>Status</label>
+      <div id="status" class="status inactive">Edit Mode: Inactive</div>
+    </div>
+
+    <div class="control-group">
+      <label>Debug Log (Coordinates)</label>
+      <div id="debug-log" class="debug-log">
+        <div class="entry">
+          <span class="timestamp">--:--:--</span>
+          Waiting for interaction...
+        </div>
+      </div>
+    </div>
+
+    <div class="info-box">
+      <strong>Instructions:</strong><br>
+      1. Click "Enter Edit Mode"<br>
+      2. Drag colored handles to adjust bounds<br>
+      3. Watch debug log for coordinate updates<br>
+      4. Red=X, Green=Y, Blue=Z axes
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three'
+    import { Glimmer } from '../src/index.ts'
+    import { SectionBoxGizmo } from '../src/gizmos/index.ts'
+
+    let glimmer
+    let gizmo
+    let edit_mode = false
+
+    // UI Elements
+    const toggle_btn = document.getElementById('toggle-edit-mode')
+    const reset_btn = document.getElementById('reset-bounds')
+    const clear_log_btn = document.getElementById('clear-log')
+    const status_div = document.getElementById('status')
+    const debug_log = document.getElementById('debug-log')
+
+    // Debug logging
+    function log_debug(message, data = null) {
+      const now = new Date()
+      const time = now.toTimeString().split(' ')[0]
+      const entry = document.createElement('div')
+      entry.className = 'entry'
+      
+      let content = `<span class="timestamp">${time}</span>${message}`
+      if (data) {
+        content += `<br>${JSON.stringify(data, null, 2)}`
+      }
+      
+      entry.innerHTML = content
+      debug_log.insertBefore(entry, debug_log.firstChild)
+      
+      // Keep only last 50 entries
+      while (debug_log.children.length > 50) {
+        debug_log.removeChild(debug_log.lastChild)
+      }
+      
+      console.log(`[${time}] ${message}`, data || '')
+    }
+
+    // Initialize Glimmer
+    async function init() {
+      try {
+        log_debug('Initializing viewer...')
+        
+        glimmer = new Glimmer(
+          document.getElementById('viewer-container'),
+          {
+            environment: {
+              type: 'sky',
+              transparent: false
+            },
+            models: []
+          }
+        )
+
+        await glimmer.initialize()
+        log_debug('Viewer initialized!')
+
+        // Disable auto-orbit animation for interactive demo
+        glimmer.viewer.set_auto_orbit(false)
+
+        // Add lights
+        add_lights()
+
+        // Create simple test geometry (cube + sphere)
+        create_test_geometry()
+        
+        // Setup section box gizmo
+        setup_gizmo()
+
+        log_debug('Demo ready!')
+
+      } catch (error) {
+        console.error('Failed to initialize:', error)
+        log_debug('ERROR: ' + error.message)
+      }
+    }
+
+    function add_lights() {
+      // Add ambient light for overall illumination
+      const ambient_light = new THREE.AmbientLight(0xffffff, 0.5)
+      glimmer.viewer.scene.add(ambient_light)
+
+      // Add directional light for shadows and definition
+      const directional_light = new THREE.DirectionalLight(0xffffff, 1.0)
+      directional_light.position.set(5, 10, 5)
+      directional_light.castShadow = true
+      directional_light.shadow.camera.near = 0.1
+      directional_light.shadow.camera.far = 50
+      directional_light.shadow.camera.left = -10
+      directional_light.shadow.camera.right = 10
+      directional_light.shadow.camera.top = 10
+      directional_light.shadow.camera.bottom = -10
+      glimmer.viewer.scene.add(directional_light)
+
+      log_debug('Lights added to scene')
+    }
+
+    function create_test_geometry() {
+      // Create a cube
+      const cube_geometry = new THREE.BoxGeometry(2, 2, 2)
+      const cube_material = new THREE.MeshStandardMaterial({ 
+        color: 0x4a90e2,
+        metalness: 0.3,
+        roughness: 0.7
+      })
+      const cube = new THREE.Mesh(cube_geometry, cube_material)
+      cube.position.set(-2, 1, 0)
+      cube.castShadow = true
+      cube.receiveShadow = true
+      glimmer.viewer.scene.add(cube)
+
+      // Create a sphere
+      const sphere_geometry = new THREE.SphereGeometry(1, 32, 32)
+      const sphere_material = new THREE.MeshStandardMaterial({ 
+        color: 0xe24a4a,
+        metalness: 0.3,
+        roughness: 0.7
+      })
+      const sphere = new THREE.Mesh(sphere_geometry, sphere_material)
+      sphere.position.set(2, 1, 0)
+      sphere.castShadow = true
+      sphere.receiveShadow = true
+      glimmer.viewer.scene.add(sphere)
+
+      // Create a ground plane
+      const ground_geometry = new THREE.PlaneGeometry(20, 20)
+      const ground_material = new THREE.MeshStandardMaterial({ 
+        color: 0x333333,
+        metalness: 0.1,
+        roughness: 0.9
+      })
+      const ground = new THREE.Mesh(ground_geometry, ground_material)
+      ground.rotation.x = -Math.PI / 2
+      ground.receiveShadow = true
+      glimmer.viewer.scene.add(ground)
+
+      // Store for gizmo fitting
+      window.test_objects = [cube, sphere]
+
+      log_debug('Created test geometry', {
+        cube: { position: cube.position },
+        sphere: { position: sphere.position }
+      })
+    }
+
+    function setup_gizmo() {
+      // Create gizmo
+      gizmo = new SectionBoxGizmo()
+      
+      // Fit to scene objects
+      gizmo.fit_to_objects(window.test_objects)
+
+      const bounds = gizmo.get_box3()
+      log_debug('Section box gizmo created and fitted', {
+        min: bounds.min,
+        max: bounds.max
+      })
+
+      // Listen for bounds changes
+      gizmo.addEventListener('boundschanged', (event) => {
+        const bounds = event.detail.bounds
+        log_debug('Bounds changed', {
+          min: {
+            x: bounds.min.x.toFixed(2),
+            y: bounds.min.y.toFixed(2),
+            z: bounds.min.z.toFixed(2)
+          },
+          max: {
+            x: bounds.max.x.toFixed(2),
+            y: bounds.max.y.toFixed(2),
+            z: bounds.max.z.toFixed(2)
+          },
+          size: {
+            x: (bounds.max.x - bounds.min.x).toFixed(2),
+            y: (bounds.max.y - bounds.min.y).toFixed(2),
+            z: (bounds.max.z - bounds.min.z).toFixed(2)
+          }
+        })
+      })
+    }
+
+    // Toggle edit mode
+    toggle_btn.addEventListener('click', () => {
+      if (!gizmo) {
+        log_debug('ERROR: Gizmo not initialized')
+        return
+      }
+
+      edit_mode = !edit_mode
+
+      if (edit_mode) {
+        // Enter edit mode
+        gizmo.enter_edit_mode(
+          glimmer.viewer.scene,
+          glimmer.viewer.camera,
+          glimmer.viewer.renderer.domElement,
+          glimmer.viewer.controls
+        )
+
+        toggle_btn.textContent = 'Exit Edit Mode'
+        status_div.textContent = 'Edit Mode: Active'
+        status_div.className = 'status active'
+
+        log_debug('Entered edit mode - drag handles to adjust bounds')
+
+      } else {
+        // Exit edit mode
+        const final_bounds = gizmo.finalize(glimmer.viewer.scene)
+
+        toggle_btn.textContent = 'Enter Edit Mode'
+        status_div.textContent = 'Edit Mode: Inactive'
+        status_div.className = 'status inactive'
+
+        log_debug('Exited edit mode - final bounds captured', {
+          min: final_bounds.min,
+          max: final_bounds.max
+        })
+      }
+    })
+
+    // Reset bounds
+    reset_btn.addEventListener('click', () => {
+      if (!gizmo || !window.test_objects) {
+        log_debug('ERROR: Cannot reset bounds')
+        return
+      }
+
+      gizmo.fit_to_objects(window.test_objects)
+      const bounds = gizmo.get_box3()
+
+      log_debug('Bounds reset to original', {
+        min: bounds.min,
+        max: bounds.max
+      })
+    })
+
+    // Clear log
+    clear_log_btn.addEventListener('click', () => {
+      debug_log.innerHTML = '<div class="entry"><span class="timestamp">--:--:--</span>Log cleared</div>'
+      log_debug('Log cleared')
+    })
+
+    // Initialize on load
+    init()
+  </script>
+</body>
+</html>

@@ -6,8 +6,7 @@ import { Annotation2DRenderer } from './annotation_2d_renderer'
 import { Annotation3DRenderer } from './annotation_3d_renderer'
 import { TriggerManager } from './trigger_manager'
 import { SlideTransitionManager } from './slide_transition_manager'
-import { SectionBox, type SectionBoxBounds } from '../section'
-import * as THREE from 'three'
+import { SectionBoxManager } from '../gizmos/section_box_manager'
 
 /**
  * StoryManager orchestrates state-based 3D scene transitions for narrative experiences.
@@ -28,8 +27,7 @@ export class StoryManager extends EventTarget {
   private annotation_3d_renderer: Annotation3DRenderer
   private trigger_manager: TriggerManager
   private transition_manager: SlideTransitionManager
-  private section_box?: SectionBox
-  private section_result?: THREE.Group
+  private section_box_manager: SectionBoxManager
 
   /**
    * Create a new StoryManager instance
@@ -77,6 +75,9 @@ export class StoryManager extends EventTarget {
 
     // Create transition manager
     this.transition_manager = new SlideTransitionManager(this.glimmer.viewer.camera, this.glimmer.viewer.controls)
+
+    // Create section box manager
+    this.section_box_manager = new SectionBoxManager(this.glimmer.viewer)
 
     // Navigate to first slide
     this.goto(0)
@@ -232,8 +233,9 @@ export class StoryManager extends EventTarget {
     }
 
     // Include section box if active
-    if (this.section_box) {
-      slide.section_box = this.section_box.get_bounds()
+    const bounds = this.section_box_manager.get_bounds()
+    if (bounds) {
+      slide.section_box = bounds
       slide.section_box_enabled = true
     }
 
@@ -508,45 +510,25 @@ export class StoryManager extends EventTarget {
       )
     }
 
-    if (!this.section_box) {
-      this.section_box = new SectionBox()
-      // Auto-fit to model bounds
-      this.section_box.fit_to_model(model.group)
-    }
-
-    // Enter edit mode with interactive handles
-    this.section_box.enter_edit_mode(
-      this.glimmer.viewer.scene,
-      this.glimmer.viewer.camera,
-      this.glimmer.viewer.renderer.domElement
-    )
-
-    // Listen for bounds changes to provide live preview
-    const on_bounds_changed = () => {
-      // Optional: Live preview of section cut
-      // this._apply_section_box_preview()
-    }
-
-    this.section_box.addEventListener('boundschanged', on_bounds_changed)
-
-    log.info('Entered section box edit mode')
+    // Delegate to section box manager
+    this.section_box_manager.create_for_model(model)
   }
 
   /**
    * Exits section box edit mode and saves bounds to current slide
    */
   public exit_section_box_edit_mode(): void {
-    if (!this.section_box) {
+    // Finalize editing and get bounds
+    const bounds = this.section_box_manager.finalize()
+    
+    if (!bounds) {
       log.warn('Section box edit mode not active')
       return
     }
 
-    // Exit edit mode (hide handles)
-    this.section_box.exit_edit_mode(this.glimmer.viewer.scene)
-
     // Save section box to current slide
     const slide = this.story.slides[this.current_index]
-    slide.section_box = this.section_box.get_bounds()
+    slide.section_box = bounds
     slide.section_box_enabled = true
 
     // Emit story change event
@@ -566,14 +548,8 @@ export class StoryManager extends EventTarget {
     delete slide.section_box
     slide.section_box_enabled = false
 
-    // Remove section result if present
-    this._clear_section_result()
-
-    // Dispose section box
-    if (this.section_box) {
-      this.section_box.dispose()
-      this.section_box = undefined
-    }
+    // Delegate to section box manager
+    this.section_box_manager.clear_result()
 
     // Emit story change event
     this._emit_story_change('update', this.current_index)
@@ -598,13 +574,8 @@ export class StoryManager extends EventTarget {
     this.annotation_2d_renderer.dispose()
     this.annotation_3d_renderer.dispose()
 
-    // Dispose section box
-    if (this.section_box) {
-      this.section_box.dispose()
-    }
-
-    // Clear section result
-    this._clear_section_result()
+    // Dispose section box manager
+    this.section_box_manager.dispose()
   }
 
   /**
@@ -612,7 +583,7 @@ export class StoryManager extends EventTarget {
    */
   private _apply_section_box(slide: StorySlideType): void {
     // Clear any existing section result
-    this._clear_section_result()
+    this.section_box_manager.clear_result()
 
     // Check if section box is enabled for this slide
     if (!slide.section_box_enabled || !slide.section_box) {
@@ -627,59 +598,12 @@ export class StoryManager extends EventTarget {
       return
     }
 
-    // Create or update section box
-    if (!this.section_box) {
-      this.section_box = new SectionBox(slide.section_box)
-    } else {
-      this.section_box.set_bounds(slide.section_box)
-    }
-
-    // Apply section box to model
+    // Apply section box to model via manager
     try {
-      this.section_result = this.section_box.apply_to_model(model.group)
-
-      // Hide original model
-      model.set_visible(false)
-
-      // Add section result to scene
-      this.glimmer.viewer.scene.add(this.section_result)
-
+      this.section_box_manager.apply_to_model(model, slide.section_box)
       log.info('Applied section box to model')
     } catch (error) {
       log.error('Failed to apply section box:', error)
-      // Restore model visibility on error
-      model.set_visible(true)
-    }
-  }
-
-  /**
-   * Clears the section result group from the scene
-   */
-  private _clear_section_result(): void {
-    if (this.section_result) {
-      this.glimmer.viewer.scene.remove(this.section_result)
-      
-      // Dispose all geometries and materials in the group
-      this.section_result.traverse((child) => {
-        if (child instanceof THREE.Mesh) {
-          child.geometry.dispose()
-          
-          if (Array.isArray(child.material)) {
-            child.material.forEach((mat) => mat.dispose())
-          } else {
-            child.material.dispose()
-          }
-        }
-      })
-
-      this.section_result = undefined
-    }
-
-    // Restore original model visibility
-    const models = Array.from(this.glimmer.model_manager.models.values())
-    const model = models[0]
-    if (model) {
-      model.set_visible(true)
     }
   }
 
