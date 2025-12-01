@@ -138,6 +138,132 @@ describe('SectionBox', () => {
     })
   })
 
+  describe('CSG operations', () => {
+    it('should perform CSG intersection with a simple cube', () => {
+      // Create a cube at position (0, 1, 0)
+      const geometry = new THREE.BoxGeometry(2, 2, 2)
+      const material = new THREE.MeshBasicMaterial()
+      const cube = new THREE.Mesh(geometry, material)
+      cube.position.set(0, 1, 0)
+      cube.updateMatrixWorld()
+
+      // Set section box bounds to cut the cube in half
+      section_box.set_bounds({
+        min: { x: -1, y: 0, z: -1 },
+        max: { x: 1, y: 1.5, z: 1 }
+      })
+
+      // Apply section box
+      const result = section_box.apply_to_model(cube)
+
+      // Should have vertices in the result
+      expect(result).toBeDefined()
+      expect(result.children.length).toBeGreaterThan(0)
+      
+      const first_mesh = result.children[0] as THREE.Mesh
+      expect(first_mesh.geometry.attributes.position.count).toBeGreaterThan(0)
+    })
+
+    it('should perform CSG intersection with a sphere', () => {
+      // Create a sphere at position (0, 1, 0)
+      const geometry = new THREE.SphereGeometry(1.5, 32, 32)
+      const material = new THREE.MeshBasicMaterial()
+      const sphere = new THREE.Mesh(geometry, material)
+      sphere.position.set(0, 1, 0)
+      sphere.updateMatrixWorld()
+
+      // Set section box bounds
+      section_box.set_bounds({
+        min: { x: -1, y: 0, z: -1 },
+        max: { x: 1, y: 1.5, z: 1 }
+      })
+
+      // Apply section box
+      const result = section_box.apply_to_model(sphere)
+
+      // Should have vertices in the result
+      expect(result).toBeDefined()
+      expect(result.children.length).toBeGreaterThan(0)
+      
+      const first_mesh = result.children[0] as THREE.Mesh
+      expect(first_mesh.geometry.attributes.position.count).toBeGreaterThan(0)
+    })
+
+    it('should return empty group when mesh is outside section box', () => {
+      // Create a cube far away from section box
+      const geometry = new THREE.BoxGeometry(1, 1, 1)
+      const material = new THREE.MeshBasicMaterial()
+      const cube = new THREE.Mesh(geometry, material)
+      cube.position.set(100, 100, 100)
+      cube.updateMatrixWorld()
+
+      // Set section box at origin
+      section_box.set_bounds({
+        min: { x: -1, y: -1, z: -1 },
+        max: { x: 1, y: 1, z: 1 }
+      })
+
+      // Apply section box
+      const result = section_box.apply_to_model(cube)
+
+      // Should return empty group (no intersection)
+      expect(result).toBeDefined()
+      expect(result.children.length).toBe(0)
+    })
+
+    it('should handle multiple meshes in a group', () => {
+      const group = new THREE.Group()
+
+      // Add two cubes at different positions
+      const cube1 = new THREE.Mesh(
+        new THREE.BoxGeometry(1, 1, 1),
+        new THREE.MeshBasicMaterial()
+      )
+      cube1.position.set(0, 0.5, 0)
+      
+      const cube2 = new THREE.Mesh(
+        new THREE.BoxGeometry(1, 1, 1),
+        new THREE.MeshBasicMaterial()
+      )
+      cube2.position.set(2, 0.5, 0)
+
+      group.add(cube1, cube2)
+      group.updateMatrixWorld(true)
+
+      // Section box that contains both cubes
+      section_box.set_bounds({
+        min: { x: -1, y: 0, z: -1 },
+        max: { x: 3, y: 1, z: 1 }
+      })
+
+      const result = section_box.apply_to_model(group)
+
+      // Should have 2 meshes in result (one for each cube)
+      expect(result.children.length).toBe(2)
+    })
+
+    it('should not modify original geometry', () => {
+      const geometry = new THREE.BoxGeometry(2, 2, 2)
+      const original_vertex_count = geometry.attributes.position.count
+      
+      const material = new THREE.MeshBasicMaterial()
+      const cube = new THREE.Mesh(geometry, material)
+      cube.position.set(0, 1, 0)
+      cube.updateMatrixWorld()
+
+      section_box.set_bounds({
+        min: { x: -1, y: 0, z: -1 },
+        max: { x: 1, y: 1.5, z: 1 }
+      })
+
+      // Apply section box
+      section_box.apply_to_model(cube)
+
+      // Original geometry should be unchanged
+      expect(geometry.attributes.position.count).toBe(original_vertex_count)
+    })
+  })
+
   describe('cleanup', () => {
     it('should dispose without errors', () => {
       expect(() => {

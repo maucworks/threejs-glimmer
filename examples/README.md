@@ -1,12 +1,38 @@
 # Glimmer Examples
 
-This directory contains interactive demos showcasing Glimmer's capabilities.
+Interactive demos showcasing Glimmer features.
 
-## Running the Demos
+## Story Authoring
 
-### Option 1: Development Server (Recommended)
+- **story-authoring-demo.html** - Full story editor with anchor management
+- **story-demo.html** - Complete story playback demo
+- **story-demo-clean.html** - Minimal story demo without UI controls
+- **story-demo-dev.html** - Development version with debugging tools
+
+## Section Box
+
+- **section-box-demo.html** - Interactive section box with edit mode, shows how to:
+  - Fit section box to model bounds
+  - Enter edit mode with draggable handles
+  - Apply CSG intersection to create sectioned geometry
+  - Handle orbit controls integration
+  
+- **section-box-test.html** - CSG unit test with simple geometries
+  - Tests cube and sphere intersection
+  - Visual verification of CSG operations
+  - Useful for debugging CSG issues
+
+## 3D Annotation
+
+- **3d-annotation-edit-mode-demo.html** - Edit mode for 3D annotations
+
+## Development
+
+All examples use Vite dev server:
+
 ```bash
 npm run dev
+# Open http://localhost:5173/examples/your-demo.html
 ```
 Then open:
 - Presentation Mode: http://localhost:5173/examples/story-demo.html

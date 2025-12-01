@@ -1,6 +1,5 @@
 import * as THREE from 'three'
 import { Brush, Evaluator, INTERSECTION } from 'three-bvh-csg'
-import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils'
 import { PlaneHandle } from './plane_handle'
 
 export interface SectionBoxBounds {
@@ -66,13 +65,34 @@ export class SectionBox extends EventTarget {
   /**
    * Applies section box to a model using INTERSECTION operation.
    * Returns a new Group containing sectioned meshes.
+   * 
+   * IMPORTANT: This method uses CSG (Constructive Solid Geometry) operations which require
+   * proper geometry transformation handling:
+   * 
+   * 1. **Geometry Cloning**: Each mesh geometry MUST be cloned before applying transforms.
+   *    The `applyMatrix4()` method modifies geometry in-place, which would destroy the 
+   *    original mesh geometry if not cloned first.
+   * 
+   * 2. **World Space Transformation**: Both the mesh brush and box brush operate in world space.
+   *    - Mesh geometries are transformed using their `matrixWorld` to position them correctly
+   *    - Box brush geometry is translated to the section box center position
+   * 
+   * 3. **CSG INTERSECTION**: Uses the INTERSECTION operation which returns only the geometry
+   *    that exists inside BOTH the mesh AND the section box.
+   * 
+   * @param model - A THREE.Mesh or THREE.Group containing meshes to section
+   * @returns A THREE.Group containing the sectioned mesh results (may be empty if no intersection)
+   * 
+   * @example
+   * ```typescript
+   * const section_box = new SectionBox({ min: {x: -10, y: 0, z: -10}, max: {x: 10, y: 5, z: 10} })
+   * const sectioned_result = section_box.apply_to_model(my_model)
+   * scene.add(sectioned_result)
+   * ```
    */
   apply_to_model(model: THREE.Group | THREE.Mesh): THREE.Group {
     const result_group = new THREE.Group()
     const box_brush = this.create_box_brush()
-
-    console.log('Section box bounds:', this.bounds)
-    console.log('Box brush position:', box_brush.position)
 
     // Process each mesh individually
     const meshes: THREE.Mesh[] = []
@@ -86,38 +106,33 @@ export class SectionBox extends EventTarget {
       })
     }
 
-    console.log(`Processing ${meshes.length} meshes...`)
-
     for (let i = 0; i < meshes.length; i++) {
       const mesh = meshes[i]
-      console.log(`Processing mesh ${i + 1}/${meshes.length}...`)
-      console.log('  Mesh world position:', mesh.getWorldPosition(new THREE.Vector3()))
-      console.log('  Mesh vertices:', mesh.geometry.attributes.position.count)
 
       try {
-        // Create brush for this mesh
-        const mesh_brush = new Brush(mesh.geometry, mesh.material)
-        mesh_brush.applyMatrix4(mesh.matrixWorld)
+        // CRITICAL: Clone geometry to avoid modifying the original mesh.
+        // applyMatrix4() transforms geometry in-place, so without cloning,
+        // the original mesh would be permanently modified and subsequent
+        // operations would fail or produce incorrect results.
+        const cloned_geometry = mesh.geometry.clone()
         
-        console.log('  Mesh brush position after transform:', mesh_brush.position)
+        // Create brush for this mesh with world-transformed geometry
+        const mesh_brush = new Brush(cloned_geometry, mesh.material)
+        
+        // Apply world transformation to position the geometry correctly in world space
+        mesh_brush.applyMatrix4(mesh.matrixWorld)
+        mesh_brush.updateMatrixWorld()
 
         // INTERSECTION = show only what's INSIDE the box
         const sectioned_mesh = this.evaluator.evaluate(mesh_brush, box_brush, INTERSECTION)
 
-        console.log('  Result vertices:', sectioned_mesh.geometry.attributes.position.count)
-
         if (sectioned_mesh && sectioned_mesh.geometry.attributes.position.count > 0) {
           result_group.add(sectioned_mesh)
-          console.log('  ✓ Added to result')
-        } else {
-          console.log('  ✗ Empty result - mesh outside section box')
         }
       } catch (error) {
         console.warn(`Failed to section mesh ${i + 1}:`, error)
       }
     }
-
-    console.log(`Section complete: ${result_group.children.length} meshes in result`)
 
     this.dispatchEvent(
       new CustomEvent('sectionapplied', {
