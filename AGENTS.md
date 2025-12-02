@@ -2,8 +2,8 @@ AGENTS: Build & Style Guide
 Build dev: `npm run dev` (Vite demo server).
 Build prod: `npm run build` (d.ts then bundle to `dist/`).
 Type check: `npx tsc --noEmit` (strict acts as lint).
-Tests: none yet; add Vitest (`npm i -D vitest`, script "test").
-Single test run: `npx vitest run src/path/to/file.test.ts`.
+Tests: `npm run test` (watch mode) or `npm run test:run` (single run).
+Single test run: `npx vitest run src/__tests__/file.test.ts`.
 Formatting: Prettier 2 spaces, no semicolons, single quotes, trailing commas es5.
 EditorConfig: LF, UTF-8, max line length 120.
 Imports: external libs → internal modules → type-only imports.
