@@ -4,15 +4,17 @@ A lightweight, interactive 3D model viewer for web applications with full TypeSc
 
 ## Features
 
-✅ **Full TypeScript Support** - Complete type definitions and IntelliSense  
-✅ **Multiple Formats** - ESM and CommonJS compatibility  
-✅ **Professional Lighting** - HDR environment maps and dynamic sun positioning  
-✅ **Interactive Controls** - Built-in orbit controls and model framing  
-✅ **Story Mode** - Create guided 3D presentations with slides and annotations  
-✅ **Section Box** - Interactive CSG-based architectural section cutting with 6-axis control  
-✅ **Edge Rendering** - Conditional and threshold edge detection for technical visualization  
-✅ **Framework Agnostic** - Works with React, Vue, Angular, or vanilla JavaScript  
-✅ **Mobile Optimized** - Responsive design with touch controls  
+✅ **Full TypeScript Support** - Complete type definitions and IntelliSense
+✅ **Multiple Formats** - ESM and CommonJS compatibility
+✅ **Professional Lighting** - HDR environment maps and dynamic sun positioning
+✅ **Interactive Controls** - Built-in orbit controls and model framing
+✅ **Story Mode** - Create guided 3D presentations with slides and annotations
+✅ **Section Box** - Interactive architectural section cutting with 6-axis clipping planes and filled caps
+✅ **Outlines** - Angle-threshold edge outlines with clipping support for technical visualization
+✅ **Transform Gizmos** - Move, rotate, and section-box gizmos for interactive editing
+✅ **Edge Rendering** - Conditional and threshold edge detection for technical visualization
+✅ **Framework Agnostic** - Works with React, Vue, Angular, or vanilla JavaScript
+✅ **Mobile Optimized** - Responsive design with touch controls
 
 ## Installation
 
@@ -29,14 +31,14 @@ Create a container element in your HTML:
 ```html
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
+  <head>
+    <meta charset="UTF-8" />
     <title>My 3D Viewer</title>
-</head>
-<body>
+  </head>
+  <body>
     <div id="model-viewer"></div>
     <script type="module" src="main.js"></script>
-</body>
+  </body>
 </html>
 ```
 
@@ -50,9 +52,11 @@ const container = document.getElementById('model-viewer')!
 
 // Create the viewer with your 3D model
 const viewer = new Glimmer(container, {
-  models: [{
-    url: '/path/to/your-model.glb'
-  }]
+  models: [
+    {
+      url: '/path/to/your-model.glb',
+    },
+  ],
 })
 
 // Initialize and you're done!
@@ -73,17 +77,19 @@ const config: GlimmerSettings = {
   environment: {
     type: 'hdr',
     url: '/studio.hdr',
-    transparent: false
+    transparent: false,
   },
-  models: [{
-    url: '/model.glb',
-    color: 0xff0000,
-    shadow: true,
-    conditional_edges: {
-      color: 0x000000,
-      line_width: 2
-    }
-  }] satisfies ModelSettings[]
+  models: [
+    {
+      url: '/model.glb',
+      color: 0xff0000,
+      shadow: true,
+      conditional_edges: {
+        color: 0x000000,
+        line_width: 2,
+      },
+    },
+  ] satisfies ModelSettings[],
 }
 
 const viewer = new Glimmer(container, config)
@@ -93,15 +99,24 @@ await viewer.initialize()
 ### Available Types
 
 ```typescript
-import type { 
+import type {
   GlimmerSettings,
-  ModelSettings, 
+  ModelSettings,
   EnvironmentSettings,
   SunSettings,
   EdgeSettings,
   Story,
   StorySlide,
-  StoryManager
+  StoryManager,
+  SectionBox,
+  SectionBoxBounds,
+  SectionCapOptions,
+  OutlineMesh,
+  OutlineMaterial,
+  SectionBoxGizmo,
+  SectionBoxManager,
+  MoveGizmo,
+  RotateGizmo,
 } from '@mauc/glimmer'
 ```
 
@@ -129,7 +144,7 @@ export function ModelViewer({ modelUrl, width = '100%', height = '400px' }: Mode
     // Create viewer
     glimmerRef.current = new Glimmer(containerRef.current, {
       models: [{ url: modelUrl }],
-      environment: { type: 'sky' }
+      environment: { type: 'sky' },
     })
 
     glimmerRef.current.initialize()
@@ -140,13 +155,7 @@ export function ModelViewer({ modelUrl, width = '100%', height = '400px' }: Mode
     }
   }, [modelUrl])
 
-  return (
-    <div 
-      ref={containerRef}
-      style={{ width, height }}
-      className="model-viewer"
-    />
-  )
+  return <div ref={containerRef} style={{ width, height }} className="model-viewer" />
 }
 
 // Usage in your React app
@@ -154,10 +163,7 @@ function ProductPage() {
   return (
     <div>
       <h1>Our Latest Product</h1>
-      <ModelViewer 
-        modelUrl="/products/chair.glb"
-        height="500px"
-      />
+      <ModelViewer modelUrl="/products/chair.glb" height="500px" />
     </div>
   )
 }
@@ -167,11 +173,7 @@ function ProductPage() {
 
 ```vue
 <template>
-  <div 
-    ref="container"
-    class="model-viewer"
-    :style="{ width, height }"
-  />
+  <div ref="container" class="model-viewer" :style="{ width, height }" />
 </template>
 
 <script setup lang="ts">
@@ -186,7 +188,7 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   width: '100%',
-  height: '400px'
+  height: '400px',
 })
 
 const container = ref<HTMLDivElement>()
@@ -197,7 +199,7 @@ onMounted(async () => {
 
   glimmer = new Glimmer(container.value, {
     models: [{ url: props.modelUrl }],
-    environment: { type: 'hdr', url: '/lighting.hdr' }
+    environment: { type: 'hdr', url: '/lighting.hdr' },
   })
 
   await glimmer.initialize()
@@ -211,7 +213,7 @@ onUnmounted(() => {
 <style scoped>
 .model-viewer {
   border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 </style>
 ```
@@ -221,40 +223,42 @@ onUnmounted(() => {
 ```html
 <!DOCTYPE html>
 <html>
-<head>
+  <head>
     <style>
-        .viewer {
-            width: 100%;
-            height: 500px;
-            border: 1px solid #ddd;
-            border-radius: 8px;
-        }
+      .viewer {
+        width: 100%;
+        height: 500px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+      }
     </style>
-</head>
-<body>
+  </head>
+  <body>
     <div id="viewer" class="viewer"></div>
-    
+
     <script type="module">
-        import { Glimmer } from '@mauc/glimmer'
-        
-        const container = document.getElementById('viewer')
-        
-        const glimmer = new Glimmer(container, {
-            environment: {
-                type: 'sky',
-                sun: { intensity: 1.5 }
-            },
-            models: [{
-                url: './models/demo.glb',
-                shadow: true
-            }]
-        })
-        
-        glimmer.initialize().then(() => {
-            console.log('3D viewer ready!')
-        })
+      import { Glimmer } from '@mauc/glimmer'
+
+      const container = document.getElementById('viewer')
+
+      const glimmer = new Glimmer(container, {
+        environment: {
+          type: 'sky',
+          sun: { intensity: 1.5 },
+        },
+        models: [
+          {
+            url: './models/demo.glb',
+            shadow: true,
+          },
+        ],
+      })
+
+      glimmer.initialize().then(() => {
+        console.log('3D viewer ready!')
+      })
     </script>
-</body>
+  </body>
 </html>
 ```
 
@@ -264,18 +268,18 @@ onUnmounted(() => {
 const glimmer = new Glimmer(container, {
   environment: {
     type: 'hdr',
-    url: '/studio-lighting.hdr'
+    url: '/studio-lighting.hdr',
   },
   models: [
     {
       url: '/models/chair.glb',
-      color: 0x8B4513  // Brown chair
+      color: 0x8b4513, // Brown chair
     },
     {
       url: '/models/table.glb',
-      color: 0x654321  // Dark brown table
-    }
-  ]
+      color: 0x654321, // Dark brown table
+    },
+  ],
 })
 
 await glimmer.initialize()
@@ -290,9 +294,9 @@ await glimmer.initialize()
 
 // Load models dynamically based on user selection
 function showProduct(productId) {
-    const modelUrl = `/products/${productId}.glb`
-    glimmer.model_manager.clear_all()
-    glimmer.model_manager.load_model(modelUrl)
+  const modelUrl = `/products/${productId}.glb`
+  glimmer.model_manager.clear_all()
+  glimmer.model_manager.load_model(modelUrl)
 }
 
 // Example usage
@@ -311,55 +315,55 @@ import { Glimmer, StoryManager } from '@mauc/glimmer'
 
 // Initialize Glimmer
 const glimmer = new Glimmer(container, {
-  models: [{ url: '/building.glb' }]
+  models: [{ url: '/building.glb' }],
 })
 await glimmer.initialize()
 
 // Create a story with multiple slides
 const story = {
-  title: "Building Walkthrough",
-  description: "Guided tour of our architectural design",
+  title: 'Building Walkthrough',
+  description: 'Guided tour of our architectural design',
   slides: [
     {
-      title: "Welcome",
-      description: "Overview of the entire building",
+      title: 'Welcome',
+      description: 'Overview of the entire building',
       camera: {
         position: [50, 30, 50],
-        target: [0, 0, 0]
+        target: [0, 0, 0],
       },
       settings: {
-        environment: { type: 'sky' }
+        environment: { type: 'sky' },
       },
       annotations: [
         {
           type: '2d',
           position: [50, 50, 0],
-          content: '<h2>Welcome!</h2><p>Use arrow keys to navigate</p>'
-        }
-      ]
+          content: '<h2>Welcome!</h2><p>Use arrow keys to navigate</p>',
+        },
+      ],
     },
     {
-      title: "Main Entrance",
-      description: "Front facade with detail callouts",
+      title: 'Main Entrance',
+      description: 'Front facade with detail callouts',
       camera: {
         position: [20, 5, 0],
-        target: [0, 3, 0]
+        target: [0, 3, 0],
       },
       settings: {
         environment: {
           type: 'sky',
-          sun: { position: [10, 10, 5], intensity: 1.2 }
-        }
+          sun: { position: [10, 10, 5], intensity: 1.2 },
+        },
       },
       annotations: [
         {
           type: '3d',
           position: [0, 3, 0],
-          content: 'Main Entrance'
-        }
-      ]
-    }
-  ]
+          content: 'Main Entrance',
+        },
+      ],
+    },
+  ],
 }
 
 // Create StoryManager
@@ -380,14 +384,14 @@ story_manager.register_home('Home')
 
 ```typescript
 // Programmatic navigation
-story_manager.next()      // Go to next slide
-story_manager.prev()      // Go to previous slide
-story_manager.home()      // Go to first slide
-story_manager.goto(2)     // Go to specific slide (0-based)
+story_manager.next() // Go to next slide
+story_manager.prev() // Go to previous slide
+story_manager.home() // Go to first slide
+story_manager.goto(2) // Go to specific slide (0-based)
 
 // Get current state
-const current = story_manager.current_slide  // Index of current slide
-const total = story_manager.total_slides     // Total number of slides
+const current = story_manager.current_slide // Index of current slide
+const total = story_manager.total_slides // Total number of slides
 ```
 
 ### Story Events
@@ -397,7 +401,7 @@ Listen for slide changes to update your UI:
 ```typescript
 window.addEventListener('storySlideChange', (event) => {
   const { current_slide, total_slides, slide } = event.detail
-  
+
   // Update UI
   document.getElementById('title').textContent = slide.title
   document.getElementById('description').textContent = slide.description
@@ -412,10 +416,7 @@ Create stories programmatically by capturing the current view:
 ```typescript
 // User positions camera and adjusts settings
 // Then capture current state as a new slide
-const new_slide = story_manager.capture_current_state(
-  "New View",
-  "Description of this perspective"
-)
+const new_slide = story_manager.capture_current_state('New View', 'Description of this perspective')
 
 // Export the entire story as JSON
 const story_json = story_manager.export_story()
@@ -482,6 +483,7 @@ const story_manager = new StoryManager(glimmer, story_data)
 ### Annotation Types
 
 **2D Annotations** - HTML overlays positioned on screen:
+
 ```typescript
 {
   type: '2d',
@@ -491,6 +493,7 @@ const story_manager = new StoryManager(glimmer, story_data)
 ```
 
 **3D Annotations** - Sprite labels positioned in 3D space:
+
 ```typescript
 {
   type: '3d',
@@ -502,6 +505,7 @@ const story_manager = new StoryManager(glimmer, story_data)
 ### Example: Architecture Presentation
 
 See `examples/story-demo.html` for a complete working example with:
+
 - Navigation UI with buttons and keyboard shortcuts
 - Slide counter and title display
 - Styled 2D and 3D annotations
@@ -522,14 +526,16 @@ story_manager.dispose()
 const glimmer = new Glimmer(container, {
   environment: {
     type: 'hdr',
-    url: '/assets/studio.hdr',  // Professional product lighting
-    transparent: false
+    url: '/assets/studio.hdr', // Professional product lighting
+    transparent: false,
   },
-  models: [{
-    url: '/products/item.glb',
-    shadow: true,
-    color: 0xffffff  // Let original materials show
-  }]
+  models: [
+    {
+      url: '/products/item.glb',
+      shadow: true,
+      color: 0xffffff, // Let original materials show
+    },
+  ],
 })
 ```
 
@@ -541,18 +547,20 @@ const glimmer = new Glimmer(container, {
     type: 'sky',
     sun: {
       intensity: 2.0,
-      position: [100, 100, 50],  // Natural daylight
-      shadow: true
-    }
+      position: [100, 100, 50], // Natural daylight
+      shadow: true,
+    },
   },
-  models: [{
-    url: '/buildings/house.glb',
-    threshold_edges: {
-      color: 0x333333,      // Architectural edge lines
-      threshold_angle: 30,
-      line_width: 1
-    }
-  }]
+  models: [
+    {
+      url: '/buildings/house.glb',
+      threshold_edges: {
+        color: 0x333333, // Architectural edge lines
+        threshold_angle: 30,
+        line_width: 1,
+      },
+    },
+  ],
 })
 ```
 
@@ -562,17 +570,19 @@ const glimmer = new Glimmer(container, {
 const glimmer = new Glimmer(container, {
   environment: {
     type: 'none',
-    transparent: true,  // Clean background
-    background_color: 0xffffff
+    transparent: true, // Clean background
+    background_color: 0xffffff,
   },
-  models: [{
-    url: '/technical/part.glb',
-    conditional_edges: {
-      color: 0x000000,      // Technical drawing style
-      line_width: 2,
-      threshold_angle: 1
-    }
-  }]
+  models: [
+    {
+      url: '/technical/part.glb',
+      conditional_edges: {
+        color: 0x000000, // Technical drawing style
+        line_width: 2,
+        threshold_angle: 1,
+      },
+    },
+  ],
 })
 ```
 
@@ -582,29 +592,29 @@ const glimmer = new Glimmer(container, {
 
 ```css
 .model-viewer {
-    width: 100%;
-    height: 400px;
-    border-radius: 12px;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.15);
-    overflow: hidden;
-    background: #f5f5f5;
+  width: 100%;
+  height: 400px;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  overflow: hidden;
+  background: #f5f5f5;
 }
 
 /* Responsive sizing */
 @media (max-width: 768px) {
-    .model-viewer {
-        height: 300px;
-    }
+  .model-viewer {
+    height: 300px;
+  }
 }
 
 /* Full screen viewer */
 .fullscreen-viewer {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    z-index: 1000;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 1000;
 }
 ```
 
@@ -612,30 +622,30 @@ const glimmer = new Glimmer(container, {
 
 ```html
 <div class="product-grid">
-    <div class="product-info">
-        <h2>Product Name</h2>
-        <p>Description...</p>
-        <button>Add to Cart</button>
-    </div>
-    
-    <div class="model-viewer-container">
-        <div id="viewer"></div>
-    </div>
+  <div class="product-info">
+    <h2>Product Name</h2>
+    <p>Description...</p>
+    <button>Add to Cart</button>
+  </div>
+
+  <div class="model-viewer-container">
+    <div id="viewer"></div>
+  </div>
 </div>
 
 <style>
-.product-grid {
+  .product-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 2rem;
     align-items: center;
-}
+  }
 
-@media (max-width: 768px) {
+  @media (max-width: 768px) {
     .product-grid {
-        grid-template-columns: 1fr;
+      grid-template-columns: 1fr;
     }
-}
+  }
 </style>
 ```
 
@@ -645,24 +655,24 @@ const glimmer = new Glimmer(container, {
 
 ```typescript
 const glimmer = new Glimmer(container, {
-  models: [{ url: '/model.glb' }]
+  models: [{ url: '/model.glb' }],
 })
 
 await glimmer.initialize()
 
 // Add custom buttons
 document.getElementById('zoom-in').onclick = () => {
-    // Glimmer uses OrbitControls - zoom programmatically
-    glimmer.viewer.controls.dollyIn(1.2)
-    glimmer.viewer.controls.update()
+  // Glimmer uses OrbitControls - zoom programmatically
+  glimmer.viewer.controls.dollyIn(1.2)
+  glimmer.viewer.controls.update()
 }
 
 document.getElementById('reset-view').onclick = () => {
-    glimmer.viewer.frame_model()  // Reset to default view
+  glimmer.viewer.frame_model() // Reset to default view
 }
 
 document.getElementById('animate').onclick = () => {
-    glimmer.viewer.animate_orbit(true)  // Start rotation
+  glimmer.viewer.animate_orbit(true) // Start rotation
 }
 ```
 
@@ -674,16 +684,15 @@ const loadingDiv = document.getElementById('loading')
 loadingDiv.style.display = 'block'
 
 try {
-    const glimmer = new Glimmer(container, {
-        models: [{ url: '/large-model.glb' }]
-    })
-    
-    await glimmer.initialize()
-    loadingDiv.style.display = 'none'
-    
+  const glimmer = new Glimmer(container, {
+    models: [{ url: '/large-model.glb' }],
+  })
+
+  await glimmer.initialize()
+  loadingDiv.style.display = 'none'
 } catch (error) {
-    loadingDiv.innerHTML = 'Error loading 3D model'
-    console.error('Failed to load model:', error)
+  loadingDiv.innerHTML = 'Error loading 3D model'
+  console.error('Failed to load model:', error)
 }
 ```
 
@@ -694,13 +703,15 @@ try {
 ```typescript
 const glimmer = new Glimmer(container, {
   environment: {
-    type: 'color',  // Simpler than HDR on mobile
-    background_color: 0xf0f0f0
+    type: 'color', // Simpler than HDR on mobile
+    background_color: 0xf0f0f0,
   },
-  models: [{
-    url: '/models/optimized.glb',  // Use lower-poly models
-    shadow: window.innerWidth > 768  // Disable shadows on mobile
-  }]
+  models: [
+    {
+      url: '/models/optimized.glb', // Use lower-poly models
+      shadow: window.innerWidth > 768, // Disable shadows on mobile
+    },
+  ],
 })
 ```
 
@@ -709,23 +720,25 @@ const glimmer = new Glimmer(container, {
 ```typescript
 // Clean up when navigating away or hiding viewer
 window.addEventListener('beforeunload', () => {
-    glimmer.dispose()
+  glimmer.dispose()
 })
 
 // Or for Single Page Applications
 function hideViewer() {
-    glimmer.dispose()
-    glimmer = null
+  glimmer.dispose()
+  glimmer = null
 }
 ```
 
 ## File Preparation
 
 ### Supported Formats
+
 - **glTF 2.0** (.glb recommended) - Best performance and compatibility
 - **HDR** environment maps for professional lighting
 
 ### Optimization Tips
+
 - Keep models under 10MB for web performance
 - Use glTF 2.0 binary format (.glb) for fastest loading
 - Optimize textures (1024px max recommended for web)
@@ -735,16 +748,17 @@ function hideViewer() {
 ## Browser Support
 
 - **Chrome 80+** ✅ Full support
-- **Firefox 75+** ✅ Full support  
+- **Firefox 75+** ✅ Full support
 - **Safari 13+** ✅ Full support
 - **Edge 80+** ✅ Full support
 - **Mobile browsers** ✅ Touch controls included
 
-*Requires WebGL 2.0 support*
+_Requires WebGL 2.0 support_
 
 ## Troubleshooting
 
 ### Model Not Loading
+
 ```typescript
 // Check if model URL is accessible
 try {
@@ -758,7 +772,9 @@ try {
 ```
 
 ### TypeScript Errors
+
 Ensure you have the correct import paths:
+
 ```typescript
 // ✅ Correct
 import { Glimmer } from '@mauc/glimmer'
@@ -768,13 +784,16 @@ import { Glimmer } from '@mauc/glimmer/dist/index.js'
 ```
 
 ### CORS Issues
+
 Ensure your 3D models are served from the same domain or with proper CORS headers:
+
 ```
 Access-Control-Allow-Origin: *
 Access-Control-Allow-Methods: GET
 ```
 
 ### Performance Issues
+
 - Reduce model complexity and polygon count
 - Disable shadows on mobile devices
 - Use simpler lighting (type: 'color' instead of 'hdr')
@@ -783,7 +802,7 @@ Access-Control-Allow-Methods: GET
 ## Package Structure
 
 ```
-@mauc/glimmer@1.0.8
+@mauc/glimmer@1.0.12
 ├── dist/
 │   ├── index.d.ts          # Main TypeScript declarations
 │   ├── vite/
@@ -798,7 +817,18 @@ The package supports both ESM and CommonJS with complete TypeScript declarations
 
 ## Version History
 
-### v1.0.10 (Current)
+### v1.0.12 (Current)
+
+- ✅ **Section Box (clipping planes)** - Live 6-plane clipping with earcut-filled section caps
+- ✅ **Outline** - Angle-threshold outlines (`OutlineMesh` / `OutlineMaterial`) with clipping support
+- ✅ **Gizmos** - `SectionBoxGizmo`, `SectionBoxManager`, `MoveGizmo`, `RotateGizmo` public API
+- ✅ Removed `CSGSectionOperator` and `three-bvh-csg` / `three-mesh-bvh` dependencies
+- ✅ Comprehensive test suite (200 tests passing)
+- ✅ Complete TypeScript support with full type definitions
+- ✅ Dual package format (ESM + CommonJS)
+
+### v1.0.10
+
 - ✅ **StoryManager** - Interactive 3D presentations with slides and annotations
 - ✅ Comprehensive test suite (107 tests passing)
 - ✅ Story authoring tools (capture, export, import)
@@ -807,13 +837,14 @@ The package supports both ESM and CommonJS with complete TypeScript declarations
 - ✅ Dual package format (ESM + CommonJS)
 
 ### v1.0.8
+
 - ✅ Complete TypeScript support with full type definitions
 - ✅ Dual package format (ESM + CommonJS)
 - ✅ Comprehensive test suite (48 tests)
 - ✅ Improved build process and development workflow
 - ✅ Enhanced documentation and examples
 
-*Note: Public repository and examples will be available when the package is published to npm.*
+_Note: Public repository and examples will be available when the package is published to npm._
 
 ## License & Legal
 

@@ -134,31 +134,6 @@
       color: #888888;
     }
 
-    .axis-legend {
-      display: flex;
-      gap: 12px;
-      margin-top: 12px;
-    }
-
-    .axis-item {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 11px;
-      font-weight: 500;
-    }
-
-    .axis-color {
-      width: 12px;
-      height: 12px;
-      border-radius: 3px;
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
-    }
-
-    .axis-color.x { background: #ff0000; }
-    .axis-color.y { background: #00ff00; }
-    .axis-color.z { background: #0000ff; }
-
     #loading {
       position: absolute;
       top: 50%;
@@ -200,8 +175,8 @@
     
     <div class="control-group">
       <label>Section Box Controls</label>
-      <button id="toggle-edit-mode">Enter Edit Mode</button>
-      <button id="apply-section" class="secondary" disabled>Apply Section Cut</button>
+      <button id="toggle-edit-mode" disabled>Enter Edit Mode</button>
+      <button id="apply-section" class="secondary">Apply Section Cut</button>
       <button id="clear-section" class="danger" disabled>Clear Section</button>
     </div>
 
@@ -212,28 +187,9 @@
 
     <div class="info-box">
       <strong>Instructions:</strong><br>
-      1. Click "Enter Edit Mode"<br>
-      2. Drag the colored handles to adjust the section box<br>
-      3. Click "Apply Section Cut" to see the result<br>
-      4. Use "Clear Section" to restore the full model
-    </div>
-
-    <div class="control-group">
-      <label>Handle Colors</label>
-      <div class="axis-legend">
-        <div class="axis-item">
-          <div class="axis-color x"></div>
-          <span>X Axis</span>
-        </div>
-        <div class="axis-item">
-          <div class="axis-color y"></div>
-          <span>Y Axis</span>
-        </div>
-        <div class="axis-item">
-          <div class="axis-color z"></div>
-          <span>Z Axis</span>
-        </div>
-      </div>
+      1. Click "Apply Section Cut" (live clipping + orange caps)<br>
+      2. Click "Enter Edit Mode" and drag the box faces<br>
+      3. Use "Clear Section" to restore the full model
     </div>
   </div>
 
@@ -314,10 +270,15 @@
       })
     }
 
-    // Toggle edit mode
+    // Toggle edit mode (drag the box faces; clipping stays live)
     toggle_btn.addEventListener('click', () => {
       if (!section_box) {
         console.error('Section box not initialized')
+        return
+      }
+
+      if (!section_box.is_enabled()) {
+        console.warn('Apply the section first')
         return
       }
 
@@ -333,25 +294,24 @@
         )
 
         toggle_btn.textContent = 'Exit Edit Mode'
-        apply_btn.disabled = false
         status_div.textContent = 'Edit Mode: Active'
         status_div.className = 'status active'
 
-        console.log('Entered edit mode - drag the handles!')
+        console.log('Entered edit mode - drag the box faces!')
 
       } else {
-        // Exit edit mode
+        // Exit edit mode (clipping stays applied)
         section_box.exit_edit_mode(glimmer.viewer.scene)
 
         toggle_btn.textContent = 'Enter Edit Mode'
-        status_div.textContent = 'Edit Mode: Inactive'
-        status_div.className = 'status inactive'
+        status_div.textContent = 'Section Active'
+        status_div.className = 'status active'
 
         console.log('Exited edit mode')
       }
     })
 
-    // Apply section cut
+    // Apply section cut (live clipping planes + orange caps)
     apply_btn.addEventListener('click', () => {
       if (!section_box) return
 
@@ -366,21 +326,14 @@
       try {
         console.log('Applying section box...')
 
-        // Apply section box to model
-        const result = section_box.apply_to_model(model.group)
-
-        // Hide original model
-        model.set_visible(false)
-
-        // Add section result to scene
-        glimmer.viewer.scene.add(result)
-
-        // Store result for cleanup
-        window.section_result = result
+        section_box.enable(glimmer.viewer.scene, glimmer.viewer.renderer, model.group)
 
         section_active = true
         clear_btn.disabled = false
         apply_btn.disabled = true
+        toggle_btn.disabled = false
+        status_div.textContent = 'Section Active'
+        status_div.className = 'status active'
 
         console.log('Section box applied!')
 
@@ -390,39 +343,22 @@
       }
     })
 
-    // Clear section
+    // Clear section (restore materials, remove caps)
     clear_btn.addEventListener('click', () => {
-      if (window.section_result) {
-        // Remove section result from scene
-        glimmer.viewer.scene.remove(window.section_result)
-        
-        // Dispose all geometries and materials in the group
-        window.section_result.traverse((child) => {
-          if (child.geometry) {
-            child.geometry.dispose()
-          }
-          if (child.material) {
-            if (Array.isArray(child.material)) {
-              child.material.forEach(mat => mat.dispose())
-            } else {
-              child.material.dispose()
-            }
-          }
-        })
-        
-        window.section_result = null
+      if (edit_mode) {
+        section_box.exit_edit_mode(glimmer.viewer.scene)
+        edit_mode = false
+        toggle_btn.textContent = 'Enter Edit Mode'
       }
 
-      // Restore original model
-      const models = Array.from(glimmer.model_manager.models.values())
-      const model = models[0]
-      if (model) {
-        model.set_visible(true)
-      }
+      section_box.disable()
 
       section_active = false
       clear_btn.disabled = true
       apply_btn.disabled = false
+      toggle_btn.disabled = true
+      status_div.textContent = 'Edit Mode: Inactive'
+      status_div.className = 'status inactive'
 
       console.log('Section cleared!')
     })

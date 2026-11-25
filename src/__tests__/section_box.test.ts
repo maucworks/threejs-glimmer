@@ -20,7 +20,7 @@ describe('SectionBox', () => {
     it('should initialize with provided bounds', () => {
       const initial_bounds = {
         min: { x: -5, y: -5, z: -5 },
-        max: { x: 5, y: 5, z: 5 }
+        max: { x: 5, y: 5, z: 5 },
       }
 
       const box = new SectionBox(initial_bounds)
@@ -37,7 +37,7 @@ describe('SectionBox', () => {
     it('should set bounds correctly', () => {
       const new_bounds = {
         min: { x: -10, y: -10, z: -10 },
-        max: { x: 10, y: 10, z: 10 }
+        max: { x: 10, y: 10, z: 10 },
       }
 
       section_box.set_bounds(new_bounds)
@@ -50,7 +50,7 @@ describe('SectionBox', () => {
     it('should return Box3 from get_box3()', () => {
       const initial_bounds = {
         min: { x: -1, y: -2, z: -3 },
-        max: { x: 4, y: 5, z: 6 }
+        max: { x: 4, y: 5, z: 6 },
       }
 
       const box = new SectionBox(initial_bounds)
@@ -88,7 +88,7 @@ describe('SectionBox', () => {
   describe('events', () => {
     it('should emit boundschanged event when set_bounds() is called', () => {
       let event_fired = false
-      
+
       section_box.addEventListener('boundschanged', (event: Event) => {
         const custom_event = event as CustomEvent
         expect(custom_event.detail.bounds).toBeDefined()
@@ -97,7 +97,7 @@ describe('SectionBox', () => {
 
       section_box.set_bounds({
         min: { x: 0, y: 0, z: 0 },
-        max: { x: 1, y: 1, z: 1 }
+        max: { x: 1, y: 1, z: 1 },
       })
 
       expect(event_fired).toBe(true)
@@ -124,7 +124,7 @@ describe('SectionBox', () => {
     it('should serialize and deserialize bounds correctly', () => {
       const original_bounds = {
         min: { x: -3, y: -4, z: -5 },
-        max: { x: 6, y: 7, z: 8 }
+        max: { x: 6, y: 7, z: 8 },
       }
 
       section_box.set_bounds(original_bounds)
@@ -138,129 +138,67 @@ describe('SectionBox', () => {
     })
   })
 
-  describe('CSG operations', () => {
-    it('should perform CSG intersection with a simple cube', () => {
-      // Create a cube at position (0, 1, 0)
-      const geometry = new THREE.BoxGeometry(2, 2, 2)
-      const material = new THREE.MeshBasicMaterial()
-      const cube = new THREE.Mesh(geometry, material)
-      cube.position.set(0, 1, 0)
-      cube.updateMatrixWorld()
-
-      // Set section box bounds to cut the cube in half
+  describe('clipping planes', () => {
+    it('should derive 6 inward planes from bounds without a renderer', () => {
       section_box.set_bounds({
         min: { x: -1, y: 0, z: -1 },
-        max: { x: 1, y: 1.5, z: 1 }
+        max: { x: 1, y: 1.5, z: 1 },
       })
 
-      // Apply section box
-      const result = section_box.apply_to_model(cube)
+      const planes = section_box.get_planes()
+      expect(planes).toHaveLength(6)
 
-      // Should have vertices in the result
-      expect(result).toBeDefined()
-      expect(result.children.length).toBeGreaterThan(0)
-      
-      const first_mesh = result.children[0] as THREE.Mesh
-      expect(first_mesh.geometry.attributes.position.count).toBeGreaterThan(0)
+      // +x face keeps x <= max.x: plane normal (-1,0,0), constant max.x
+      expect(planes[0]!.normal.x).toBeCloseTo(-1)
+      expect(planes[0]!.constant).toBeCloseTo(1)
+
+      // -x face keeps x >= min.x
+      expect(planes[1]!.normal.x).toBeCloseTo(1)
+      expect(planes[1]!.constant).toBeCloseTo(1)
+
+      // interior point survives all planes, exterior point fails at least one
+      const inside = new THREE.Vector3(0, 0.5, 0)
+      const outside = new THREE.Vector3(5, 0.5, 0)
+      for (const p of planes) expect(p.distanceToPoint(inside)).toBeGreaterThanOrEqual(-1e-6)
+      expect(planes.some((p) => p.distanceToPoint(outside) < 0)).toBe(true)
     })
 
-    it('should perform CSG intersection with a sphere', () => {
-      // Create a sphere at position (0, 1, 0)
-      const geometry = new THREE.SphereGeometry(1.5, 32, 32)
-      const material = new THREE.MeshBasicMaterial()
-      const sphere = new THREE.Mesh(geometry, material)
-      sphere.position.set(0, 1, 0)
-      sphere.updateMatrixWorld()
-
-      // Set section box bounds
-      section_box.set_bounds({
-        min: { x: -1, y: 0, z: -1 },
-        max: { x: 1, y: 1.5, z: 1 }
-      })
-
-      // Apply section box
-      const result = section_box.apply_to_model(sphere)
-
-      // Should have vertices in the result
-      expect(result).toBeDefined()
-      expect(result.children.length).toBeGreaterThan(0)
-      
-      const first_mesh = result.children[0] as THREE.Mesh
-      expect(first_mesh.geometry.attributes.position.count).toBeGreaterThan(0)
+    it('should return no planes for empty bounds', () => {
+      expect(section_box.get_planes()).toHaveLength(0)
     })
+  })
 
-    it('should return empty group when mesh is outside section box', () => {
-      // Create a cube far away from section box
-      const geometry = new THREE.BoxGeometry(1, 1, 1)
-      const material = new THREE.MeshBasicMaterial()
-      const cube = new THREE.Mesh(geometry, material)
-      cube.position.set(100, 100, 100)
-      cube.updateMatrixWorld()
-
-      // Set section box at origin
-      section_box.set_bounds({
-        min: { x: -1, y: -1, z: -1 },
-        max: { x: 1, y: 1, z: 1 }
-      })
-
-      // Apply section box
-      const result = section_box.apply_to_model(cube)
-
-      // Should return empty group (no intersection)
-      expect(result).toBeDefined()
-      expect(result.children.length).toBe(0)
-    })
-
-    it('should handle multiple meshes in a group', () => {
+  describe('section caps', () => {
+    it('should compute a cap for a box cut by a plane', async () => {
+      const { compute_section_cap } = await import('../section/section_cap')
       const group = new THREE.Group()
-
-      // Add two cubes at different positions
-      const cube1 = new THREE.Mesh(
-        new THREE.BoxGeometry(1, 1, 1),
-        new THREE.MeshBasicMaterial()
-      )
-      cube1.position.set(0, 0.5, 0)
-      
-      const cube2 = new THREE.Mesh(
-        new THREE.BoxGeometry(1, 1, 1),
-        new THREE.MeshBasicMaterial()
-      )
-      cube2.position.set(2, 0.5, 0)
-
-      group.add(cube1, cube2)
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.MeshBasicMaterial())
+      mesh.updateMatrixWorld()
+      group.add(mesh)
       group.updateMatrixWorld(true)
 
-      // Section box that contains both cubes
-      section_box.set_bounds({
-        min: { x: -1, y: 0, z: -1 },
-        max: { x: 3, y: 1, z: 1 }
+      const cap = compute_section_cap(group, new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0))
+      expect(cap).not.toBeNull()
+      let vertex_count = 0
+      cap!.traverse((c) => {
+        if ((c as THREE.Mesh).isMesh) {
+          vertex_count += ((c as THREE.Mesh).geometry as THREE.BufferGeometry).attributes.position.count
+        }
       })
-
-      const result = section_box.apply_to_model(group)
-
-      // Should have 2 meshes in result (one for each cube)
-      expect(result.children.length).toBe(2)
+      expect(vertex_count).toBeGreaterThan(0)
     })
 
-    it('should not modify original geometry', () => {
-      const geometry = new THREE.BoxGeometry(2, 2, 2)
-      const original_vertex_count = geometry.attributes.position.count
-      
-      const material = new THREE.MeshBasicMaterial()
-      const cube = new THREE.Mesh(geometry, material)
-      cube.position.set(0, 1, 0)
-      cube.updateMatrixWorld()
+    it('should return null when the plane misses the model', async () => {
+      const { compute_section_cap } = await import('../section/section_cap')
+      const group = new THREE.Group()
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial())
+      mesh.position.set(100, 100, 100)
+      mesh.updateMatrixWorld()
+      group.add(mesh)
+      group.updateMatrixWorld(true)
 
-      section_box.set_bounds({
-        min: { x: -1, y: 0, z: -1 },
-        max: { x: 1, y: 1.5, z: 1 }
-      })
-
-      // Apply section box
-      section_box.apply_to_model(cube)
-
-      // Original geometry should be unchanged
-      expect(geometry.attributes.position.count).toBe(original_vertex_count)
+      const cap = compute_section_cap(group, new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0))
+      expect(cap).toBeNull()
     })
   })
 

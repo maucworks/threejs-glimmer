@@ -187,7 +187,7 @@ export class SectionBoxGizmo extends EventTarget {
   }
 
   /**
-   * Get bounds as THREE.Box3 (for CSG operations)
+   * Get bounds as THREE.Box3 (for clipping operations)
    */
   public get_box3(): THREE.Box3 {
     return this.bounds.clone()

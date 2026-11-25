@@ -1,6 +1,6 @@
 {
   "name": "@mauc/glimmer",
-  "version": "1.0.11",
+  "version": "1.0.12",
   "description": "A lightweight, interactive 3D model viewer for web applications built with Three.js",
   "main": "dist/vite/glimmer.umd.js",
   "module": "dist/vite/glimmer.mjs",
@@ -47,9 +47,8 @@
   "dependencies": {
     "@types/dompurify": "^3.0.5",
     "dompurify": "^3.3.0",
+    "earcut": "^3.2.4",
     "three": "^0.175.0",
-    "three-bvh-csg": "^0.0.17",
-    "three-mesh-bvh": "^0.9.2",
     "uuid": "^11.1.0",
     "zod": "^3.24.3"
   },

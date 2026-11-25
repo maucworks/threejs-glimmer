@@ -1,6 +1,5 @@
-import * as THREE from 'three'
 import { SectionBoxGizmo } from './section_box_gizmo'
-import { CSGSectionOperator } from '../section/csg_section_operator'
+import { SectionBox } from '../section/section_box'
 import type { SectionBoxBounds } from '../section/section_box'
 import type { Viewer } from '../viewer'
 import type { Model } from '../model'
@@ -11,8 +10,7 @@ import { log } from '../utils/log'
  *
  * Combines:
  * - SectionBoxGizmo (interactive editing)
- * - CSGSectionOperator (geometry processing)
- * - Result lifecycle (scene management)
+ * - SectionBox (live clipping planes + earcut caps, no CSG)
  *
  * Events:
  * - 'editstart': Fired when entering edit mode
@@ -21,7 +19,7 @@ import { log } from '../utils/log'
  *   detail: { bounds: SectionBoxBounds }
  * - 'editend': Fired when exiting edit mode
  *   detail: { bounds: SectionBoxBounds }
- * - 'applied': Fired when CSG operation is applied to model
+ * - 'applied': Fired when the section is applied to a model
  *   detail: { bounds: SectionBoxBounds }
  *
  * Usage:
@@ -31,8 +29,8 @@ import { log } from '../utils/log'
  * // Start interactive editing
  * manager.create_for_model(model)
  *
- * // Apply CSG cut
- * const result = manager.apply_to_model(model)
+ * // Apply clipping section
+ * manager.apply_to_model(model)
  *
  * // Finalize and get bounds
  * const bounds = manager.finalize()
@@ -44,14 +42,13 @@ import { log } from '../utils/log'
 export class SectionBoxManager extends EventTarget {
   private viewer: Viewer
   private gizmo?: SectionBoxGizmo
-  private csg_operator: CSGSectionOperator
-  private section_result?: THREE.Group
-  private original_model_visibility: Map<Model, boolean> = new Map()
+  private section_box: SectionBox
+  private sectioned_model?: Model
 
   constructor(viewer: Viewer) {
     super()
     this.viewer = viewer
-    this.csg_operator = new CSGSectionOperator()
+    this.section_box = new SectionBox()
   }
 
   /**
@@ -65,7 +62,12 @@ export class SectionBoxManager extends EventTarget {
 
     this.gizmo = new SectionBoxGizmo()
     this.gizmo.fit_to_model(model.group)
-    this.gizmo.enter_edit_mode(this.viewer.scene, this.viewer.camera, this.viewer.renderer.domElement, this.viewer.controls)
+    this.gizmo.enter_edit_mode(
+      this.viewer.scene,
+      this.viewer.camera,
+      this.viewer.renderer.domElement,
+      this.viewer.controls
+    )
 
     // Forward boundschanged events from gizmo
     this.gizmo.addEventListener('boundschanged', (e) => {
@@ -86,29 +88,30 @@ export class SectionBoxManager extends EventTarget {
   }
 
   /**
-   * Apply CSG section operation to model
+   * Apply live clipping-plane section to a model.
+   * The original model stays in the scene; its materials are clipped and
+   * solid caps are added. No geometry is duplicated (CSG backend removed).
    * @param model - Model to section
    * @param bounds - Optional bounds (uses gizmo bounds if not provided)
-   * @returns Group containing sectioned meshes
    */
-  public apply_to_model(model: Model, bounds?: SectionBoxBounds): THREE.Group {
-    // Get bounds from parameter or gizmo
+  public apply_to_model(model: Model, bounds?: SectionBoxBounds): void {
     const actual_bounds = bounds ?? this.gizmo?.get_bounds()
 
     if (!actual_bounds) {
       throw new Error('No section box bounds available')
     }
 
-    // Clear previous result
     this.clear_result()
 
-    // Apply CSG operation (pure function)
-    this.section_result = this.csg_operator.apply(model.group, actual_bounds)
+    this.section_box.set_bounds(actual_bounds)
+    this.section_box.enable(this.viewer.scene, this.viewer.renderer, model.group)
+    this.sectioned_model = model
 
-    // Manage scene state
-    this.original_model_visibility.set(model, model.group.visible)
-    model.set_visible(false)
-    this.viewer.scene.add(this.section_result)
+    // Live-update while the gizmo is dragged
+    this.gizmo?.addEventListener('boundschanged', (e) => {
+      const b = (e as CustomEvent).detail.bounds as SectionBoxBounds
+      this.section_box.set_bounds(b)
+    })
 
     this.dispatchEvent(
       new CustomEvent('applied', {
@@ -117,8 +120,6 @@ export class SectionBoxManager extends EventTarget {
     )
 
     log.info('Section box applied to model')
-
-    return this.section_result
   }
 
   /**
@@ -146,33 +147,11 @@ export class SectionBoxManager extends EventTarget {
   }
 
   /**
-   * Clear CSG result and restore original model visibility
+   * Clear section: remove caps, restore material clipping
    */
   public clear_result(): void {
-    if (this.section_result) {
-      this.viewer.scene.remove(this.section_result)
-
-      // Dispose geometry and materials
-      this.section_result.traverse((child) => {
-        if (child instanceof THREE.Mesh) {
-          child.geometry.dispose()
-
-          if (Array.isArray(child.material)) {
-            child.material.forEach((mat) => mat.dispose())
-          } else {
-            child.material.dispose()
-          }
-        }
-      })
-
-      this.section_result = undefined
-    }
-
-    // Restore original model visibility
-    this.original_model_visibility.forEach((visible, model) => {
-      model.set_visible(visible)
-    })
-    this.original_model_visibility.clear()
+    this.section_box.disable()
+    this.sectioned_model = undefined
   }
 
   /**
@@ -195,7 +174,7 @@ export class SectionBoxManager extends EventTarget {
   public dispose(): void {
     this.dispose_gizmo()
     this.clear_result()
-    this.csg_operator.dispose()
+    this.section_box.dispose()
   }
 
   /**

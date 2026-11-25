@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Section Box CSG Demo</title>
+  <title>Section Box Clipping Demo</title>
   <style>
     * {
       margin: 0;
@@ -192,7 +192,7 @@
   <div id="viewer-container"></div>
 
   <div id="controls">
-    <h1>✂️ Section Box CSG</h1>
+    <h1>✂️ Section Box Clipping</h1>
     
     <div class="control-group">
       <label>Controls</label>
@@ -201,10 +201,9 @@
     </div>
 
     <div class="control-group">
-      <label>Real-time CSG</label>
-      <div class="toggle">
-        <input type="checkbox" id="realtime-toggle" checked>
-        <label for="realtime-toggle">Update during drag</label>
+      <label>Live Update</label>
+      <div class="info-box" style="margin-top: 0;">
+        Clipping is always live — drag a box face and the section updates instantly. No rebuild needed.
       </div>
     </div>
 
@@ -214,11 +213,11 @@
     </div>
 
     <div class="control-group">
-      <label>Debug Log (CSG Results)</label>
+      <label>Debug Log (Section Results)</label>
       <div id="debug-log" class="debug-log">
         <div class="entry">
           <span class="timestamp">--:--:--</span>
-          Waiting for CSG operation...
+          Waiting for section...
         </div>
       </div>
     </div>
@@ -226,32 +225,27 @@
     <div class="info-box">
       <strong>Instructions:</strong><br>
       1. Click "Enter Edit Mode"<br>
-      2. Drag handles to define cut region<br>
-      3. CSG updates in real-time<br>
-      4. Watch debug log for mesh info<br>
-      5. Toggle real-time for performance
+      2. Drag box faces to define cut region<br>
+      3. Section updates live (clipping + caps)<br>
+      4. Watch debug log for plane info<br>
+      5. Originals stay visible — nothing is duplicated
     </div>
   </div>
 
   <script type="module">
     import * as THREE from 'three'
     import { Glimmer } from '../src/index.ts'
-    import { SectionBoxGizmo } from '../src/gizmos/index.ts'
-    import { CSGSectionOperator } from '../src/section/index.ts'
+    import { SectionBox } from '../src/section/index.ts'
 
     let glimmer
-    let gizmo
-    let csg_operator
+    let section_box
     let edit_mode = false
-    let section_result = null
+    let model_group = null
     let test_objects = []
-    let realtime_enabled = true
-    let debounce_timer = null
 
     // UI Elements
     const toggle_btn = document.getElementById('toggle-edit-mode')
     const clear_btn = document.getElementById('clear-section')
-    const realtime_toggle = document.getElementById('realtime-toggle')
     const status_div = document.getElementById('status')
     const debug_log = document.getElementById('debug-log')
 
@@ -305,13 +299,9 @@
 
         // Create test geometry
         create_test_geometry()
-        
-        // Setup CSG operator
-        csg_operator = new CSGSectionOperator()
-        log_debug('CSG operator created')
 
-        // Setup gizmo
-        setup_gizmo()
+        // Setup section box (clipping planes + caps)
+        setup_section_box()
 
         log_debug('Demo ready!')
 
@@ -342,6 +332,9 @@
     }
 
     function create_test_geometry() {
+      model_group = new THREE.Group()
+      model_group.name = 'test_models'
+
       // Create a cube
       const cube_geometry = new THREE.BoxGeometry(2, 2, 2)
       const cube_material = new THREE.MeshStandardMaterial({ 
@@ -354,7 +347,7 @@
       cube.castShadow = true
       cube.receiveShadow = true
       cube.name = 'test_cube'
-      glimmer.viewer.scene.add(cube)
+      model_group.add(cube)
       test_objects.push(cube)
 
       // Create a sphere
@@ -369,8 +362,10 @@
       sphere.castShadow = true
       sphere.receiveShadow = true
       sphere.name = 'test_sphere'
-      glimmer.viewer.scene.add(sphere)
+      model_group.add(sphere)
       test_objects.push(sphere)
+
+      glimmer.viewer.scene.add(model_group)
 
       // Create a ground plane
       const ground_geometry = new THREE.PlaneGeometry(20, 20)
@@ -393,140 +388,62 @@
       })
     }
 
-    function setup_gizmo() {
-      // Create gizmo
-      gizmo = new SectionBoxGizmo()
-      
-      // Fit to test objects
-      gizmo.fit_to_objects(test_objects)
-      const bounds = gizmo.get_box3()
+    function setup_section_box() {
+      section_box = new SectionBox()
+      section_box.fit_to_model(model_group)
+      const bounds = section_box.get_bounds()
 
-      log_debug('Section box gizmo created', {
+      log_debug('Section box created', {
         initial_bounds: {
           min: bounds.min,
           max: bounds.max
         }
       })
 
-      // Listen for bounds changes - apply CSG in real-time
-      gizmo.addEventListener('boundschanged', (e) => {
-        const bounds = e.detail.bounds
+      // Listen for bounds changes during drag
+      section_box.addEventListener('boundschanged', (e) => {
+        const b = e.detail.bounds
         log_debug('Bounds updated', {
           min: {
-            x: bounds.min.x.toFixed(2),
-            y: bounds.min.y.toFixed(2),
-            z: bounds.min.z.toFixed(2)
+            x: b.min.x.toFixed(2),
+            y: b.min.y.toFixed(2),
+            z: b.min.z.toFixed(2)
           },
           max: {
-            x: bounds.max.x.toFixed(2),
-            y: bounds.max.y.toFixed(2),
-            z: bounds.max.z.toFixed(2)
+            x: b.max.x.toFixed(2),
+            y: b.max.y.toFixed(2),
+            z: b.max.z.toFixed(2)
           }
         })
-
-        // Real-time CSG with debounce
-        if (realtime_enabled && edit_mode) {
-          if (debounce_timer) {
-            clearTimeout(debounce_timer)
-          }
-          debounce_timer = setTimeout(() => {
-            apply_section()
-          }, 150) // 150ms debounce
-        }
       })
     }
 
     function apply_section() {
-      if (!gizmo) return
+      if (!section_box || !model_group) return
 
       try {
-        // Clear previous result
-        if (section_result) {
-          glimmer.viewer.scene.remove(section_result)
-          section_result.traverse((child) => {
-            if (child.geometry) child.geometry.dispose()
-            if (child.material) {
-              if (Array.isArray(child.material)) {
-                child.material.forEach(mat => mat.dispose())
-              } else {
-                child.material.dispose()
-              }
-            }
-          })
-        }
+        section_box.enable(glimmer.viewer.scene, glimmer.viewer.renderer, model_group)
 
-        // Get bounds
-        const bounds = gizmo.get_box3()
-
-        // Apply CSG to each object
-        section_result = new THREE.Group()
-        section_result.name = 'CSG_Result'
-
-        let total_meshes = 0
-        let total_vertices = 0
-        let total_faces = 0
-
-        test_objects.forEach(obj => {
-          const sectioned = csg_operator.apply(obj, bounds)
-          section_result.add(sectioned)
-
-          // Count stats
-          sectioned.traverse((child) => {
-            if (child.isMesh) {
-              total_meshes++
-              if (child.geometry) {
-                const positions = child.geometry.attributes.position
-                if (positions) {
-                  total_vertices += positions.count
-                  if (child.geometry.index) {
-                    total_faces += child.geometry.index.count / 3
-                  }
-                }
-              }
-            }
-          })
-        })
-
-        // Add to scene
-        glimmer.viewer.scene.add(section_result)
-
-        // Hide originals
-        test_objects.forEach(obj => obj.visible = false)
+        const planes = section_box.get_planes()
+        const clipped = test_objects.filter((o) => (o.material.clippingPlanes ?? []).length > 0).length
 
         status_div.textContent = 'Section Applied'
         status_div.className = 'status sectioned'
         clear_btn.disabled = false
 
-        log_debug('CSG operation completed!', {
-          mesh_count: total_meshes,
-          total_vertices: total_vertices,
-          total_faces: Math.floor(total_faces)
+        log_debug('Section applied (clipping planes + caps)', {
+          plane_count: planes.length,
+          clipped_materials: clipped
         })
 
       } catch (error) {
         console.error('Failed to apply section:', error)
-        log_debug('CSG ERROR: ' + error.message, { stack: error.stack }, true)
+        log_debug('SECTION ERROR: ' + error.message, { stack: error.stack }, true)
       }
     }
 
     function clear_section() {
-      if (section_result) {
-        glimmer.viewer.scene.remove(section_result)
-        section_result.traverse((child) => {
-          if (child.geometry) child.geometry.dispose()
-          if (child.material) {
-            if (Array.isArray(child.material)) {
-              child.material.forEach(mat => mat.dispose())
-            } else {
-              child.material.dispose()
-            }
-          }
-        })
-        section_result = null
-      }
-
-      // Show originals
-      test_objects.forEach(obj => obj.visible = true)
+      if (section_box) section_box.disable()
 
       status_div.textContent = 'No Section Applied'
       status_div.className = 'status inactive'
@@ -537,19 +454,18 @@
 
     // Toggle edit mode
     toggle_btn.addEventListener('click', () => {
-      if (!gizmo) {
-        log_debug('ERROR: Gizmo not initialized', null, true)
+      if (!section_box) {
+        log_debug('ERROR: Section box not initialized', null, true)
         return
       }
 
       edit_mode = !edit_mode
 
       if (edit_mode) {
-        // Clear any previous section
+        // Clear any previous section, then enable + drag
         clear_section()
-
-        // Enter edit mode
-        gizmo.enter_edit_mode(
+        apply_section()
+        section_box.enter_edit_mode(
           glimmer.viewer.scene,
           glimmer.viewer.camera,
           glimmer.viewer.renderer.domElement,
@@ -560,37 +476,26 @@
         status_div.textContent = 'Edit Mode: Active'
         status_div.className = 'status active'
 
-        log_debug('Entered edit mode')
-
-        // Apply initial section if realtime is enabled
-        if (realtime_enabled) {
-          apply_section()
-        }
+        log_debug('Entered edit mode - drag box faces')
 
       } else {
-        // Exit edit mode
-        gizmo.exit_edit_mode(glimmer.viewer.scene)
+        // Exit edit mode (clipping stays applied)
+        section_box.exit_edit_mode(glimmer.viewer.scene)
 
         toggle_btn.textContent = 'Enter Edit Mode'
-        
-        log_debug('Exited edit mode')
 
-        // If not in realtime mode, apply now
-        if (!realtime_enabled && !section_result) {
-          apply_section()
-        }
+        log_debug('Exited edit mode')
       }
     })
 
     // Clear section
     clear_btn.addEventListener('click', () => {
+      if (edit_mode) {
+        section_box.exit_edit_mode(glimmer.viewer.scene)
+        edit_mode = false
+        toggle_btn.textContent = 'Enter Edit Mode'
+      }
       clear_section()
-    })
-
-    // Real-time toggle
-    realtime_toggle.addEventListener('change', (e) => {
-      realtime_enabled = e.target.checked
-      log_debug(`Real-time CSG ${realtime_enabled ? 'enabled' : 'disabled'}`)
     })
 
     // Initialize on load

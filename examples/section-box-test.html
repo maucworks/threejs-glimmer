@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Section Box - CSG Test</title>
+  <title>Section Box - Clipping Test</title>
   <style>
     body {
       margin: 0;
@@ -43,7 +43,7 @@
 <body>
   <div id="viewer"></div>
   <div id="controls">
-    <h2>CSG Section Box Test</h2>
+    <h2>Clipping Section Box Test</h2>
     <button id="test-cube">Test with Cube</button>
     <button id="test-sphere">Test with Sphere</button>
     <button id="clear">Clear Scene</button>
@@ -53,7 +53,7 @@
   <script type="module">
     import * as THREE from 'three'
     import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls'
-    import { Brush, Evaluator, INTERSECTION } from 'three-bvh-csg'
+    import { SectionBox, compute_section_cap, dispose_cap } from '../src/section/index.ts'
 
     const scene = new THREE.Scene()
     scene.background = new THREE.Color(0x222222)
@@ -84,7 +84,7 @@
     scene.add(axesHelper)
 
     let testObject = null
-    let sectionResult = null
+    let section_box = null
     const logEl = document.getElementById('log')
 
     function log(msg) {
@@ -94,17 +94,16 @@
     }
 
     function clear() {
+      if (section_box) {
+        section_box.disable()
+        section_box.dispose()
+        section_box = null
+      }
       if (testObject) {
         scene.remove(testObject)
+        testObject.geometry.dispose()
+        testObject.material.dispose()
         testObject = null
-      }
-      if (sectionResult) {
-        scene.remove(sectionResult)
-        if (sectionResult.geometry) sectionResult.geometry.dispose()
-        if (sectionResult.material && typeof sectionResult.material.dispose === 'function') {
-          sectionResult.material.dispose()
-        }
-        sectionResult = null
       }
       logEl.innerHTML = ''
     }
@@ -121,70 +120,50 @@
         geometry = new THREE.SphereGeometry(1.5, 32, 32)
       }
 
-      const material = new THREE.MeshStandardMaterial({ 
+      const material = new THREE.MeshStandardMaterial({
         color: 0x00aaff,
         side: THREE.DoubleSide
       })
       testObject = new THREE.Mesh(geometry, material)
       testObject.position.set(0, 1, 0)
+      testObject.updateMatrixWorld(true)
       scene.add(testObject)
 
       log(`Created ${geometryType} at position (0, 1, 0)`)
 
-      // Create section box bounds
-      const boxMin = new THREE.Vector3(-1, 0, -1)
-      const boxMax = new THREE.Vector3(1, 1.5, 1)
-      
-      log(`Section box bounds: min(${boxMin.x}, ${boxMin.y}, ${boxMin.z}) max(${boxMax.x}, ${boxMax.y}, ${boxMax.z})`)
+      // Derive the 6 clipping planes from section box bounds (no CSG)
+      section_box = new SectionBox()
+      section_box.set_bounds({
+        min: { x: -1, y: 0, z: -1 },
+        max: { x: 1, y: 1.5, z: 1 }
+      })
+      const planes = section_box.get_planes()
+      log(`Clipping planes: ${planes.length}`)
 
-      // Create box geometry for section
-      const boxSize = new THREE.Vector3()
-      boxSize.subVectors(boxMax, boxMin)
-      
-      const boxCenter = new THREE.Vector3()
-      boxCenter.addVectors(boxMin, boxMax).multiplyScalar(0.5)
-
-      log(`Box size: (${boxSize.x}, ${boxSize.y}, ${boxSize.z})`)
-      log(`Box center: (${boxCenter.x}, ${boxCenter.y}, ${boxCenter.z})`)
-
-      const boxGeometry = new THREE.BoxGeometry(boxSize.x, boxSize.y, boxSize.z)
-      boxGeometry.translate(boxCenter.x, boxCenter.y, boxCenter.z)
-
-      // Create brushes
-      const objectBrush = new Brush(testObject.geometry, testObject.material)
-      objectBrush.applyMatrix4(testObject.matrixWorld)
-      
-      const boxBrush = new Brush(boxGeometry)
-      
-      log('Object brush position: (' + objectBrush.position.x.toFixed(2) + ', ' + objectBrush.position.y.toFixed(2) + ', ' + objectBrush.position.z.toFixed(2) + ')')
-      log('Box brush position: (' + boxBrush.position.x.toFixed(2) + ', ' + boxBrush.position.y.toFixed(2) + ', ' + boxBrush.position.z.toFixed(2) + ')')
-
-      // Perform CSG INTERSECTION
-      log('Performing CSG INTERSECTION...')
-      
-      const evaluator = new Evaluator()
-      evaluator.useGroups = true
-      
-      try {
-        sectionResult = evaluator.evaluate(objectBrush, boxBrush, INTERSECTION)
-        
-        log('CSG operation complete')
-        log('Result vertices: ' + sectionResult.geometry.attributes.position.count)
-
-        if (sectionResult.geometry.attributes.position.count > 0) {
-          // Hide original
-          testObject.visible = false
-          
-          // Add result to scene
-          scene.add(sectionResult)
-          log('✓ Section result added to scene')
-        } else {
-          log('✗ Empty result - no intersection found')
-        }
-      } catch (error) {
-        log('✗ CSG operation failed: ' + error.message)
-        console.error(error)
+      // Verify cap triangulation headlessly on a scratch group
+      const probe = new THREE.Group()
+      const probe_mesh = new THREE.Mesh(geometry, material)
+      probe_mesh.position.set(0, 1, 0)
+      probe.add(probe_mesh)
+      probe.updateMatrixWorld(true)
+      const cap = compute_section_cap(probe, planes[0])
+      if (cap) {
+        let verts = 0
+        cap.traverse((child) => {
+          if (child.isMesh) verts += child.geometry.attributes.position.count
+        })
+        log(`Cap triangles vertices: ${verts}`)
+        log('✓ Section cap triangulated')
+        dispose_cap(cap)
+      } else {
+        log('✗ Empty cap - no intersection found')
       }
+
+      // Apply live clipping to the visible object (orange caps in viewport)
+      section_box.enable(scene, renderer, testObject)
+      const clipped = testObject.material.clippingPlanes ?? []
+      log(`Material clippingPlanes: ${clipped.length}`)
+      log('✓ Section applied (drag not needed in this test)')
     }
 
     document.getElementById('test-cube').addEventListener('click', () => {
