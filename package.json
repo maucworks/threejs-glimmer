@@ -36,13 +36,13 @@
   ],
   "author": "Glimmer Contributors",
   "license": "MIT",
-  "homepage": "https://gitlab.mauc.nl/mauc/glimmer#readme",
+  "homepage": "https://github.com/maucworks/threejs-glimmer#readme",
   "repository": {
     "type": "git",
-    "url": "https://gitlab.mauc.nl/mauc/glimmer.git"
+    "url": "git+https://github.com/maucworks/threejs-glimmer.git"
   },
   "bugs": {
-    "url": "https://gitlab.mauc.nl/mauc/glimmer/-/issues"
+    "url": "https://github.com/maucworks/threejs-glimmer/issues"
   },
   "dependencies": {
     "@types/dompurify": "^3.0.5",
