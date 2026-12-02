@@ -868,7 +868,7 @@ Access-Control-Allow-Methods: GET
 ## Package Structure
 
 ```
-@maucwerk/glimmer@1.2.6
+@maucwerk/glimmer@1.2.7
 ├── dist/
 │   ├── index.d.ts          # Main TypeScript declarations
 │   ├── vite/
@@ -883,7 +883,11 @@ The package supports both ESM and CommonJS with complete TypeScript declarations
 
 ## Version History
 
-### v1.2.6 (Current)
+### v1.2.7 (Current)
+
+- ✅ Higher shadow bias (0.002) against stripe artefacts; normal bias stays conservative for thin geometry
+
+### v1.2.6
 
 - ✅ CSM range auto-fits the scene in meters (`max_far: 0`); explicit value still wins
 
