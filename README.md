@@ -868,7 +868,7 @@ Access-Control-Allow-Methods: GET
 ## Package Structure
 
 ```
-@maucwerk/glimmer@1.2.8
+@maucwerk/glimmer@1.2.9
 ├── dist/
 │   ├── index.d.ts          # Main TypeScript declarations
 │   ├── vite/
@@ -883,7 +883,11 @@ The package supports both ESM and CommonJS with complete TypeScript declarations
 
 ## Version History
 
-### v1.2.8 (Current)
+### v1.2.9 (Current)
+
+- ✅ 4 cascades by default in the demo (matches 200m+ architectural scenes); fade hides the transitions
+
+### v1.2.8
 
 - ✅ Shadow bias default 0.01 — negligible at architectural meter scale, kills the striping
 
