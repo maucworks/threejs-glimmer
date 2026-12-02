@@ -309,9 +309,34 @@ export class Sun {
    * effective sun, and the rig is refreshed every frame via the viewer loop.
    * Recreated only when the cascade configuration itself changes.
    */
+  /**
+   * Resolve the cascade range in meters. An explicit max_far wins; 0 (the
+   * default) auto-fits the loaded models with margin, so the cascade
+   * resolution always matches the architectural scale of the scene.
+   */
+  private resolve_csm_range(): number {
+    const configured = this.sun_settings!.csm!.max_far
+    if (configured > 0) return configured
+    const box = new THREE.Box3()
+    let found = false
+    this.model_manager.models.forEach((m) => {
+      if (m.group) {
+        box.expandByObject(m.group)
+        found = true
+      }
+    })
+    if (!found || box.isEmpty()) return 1000
+    const size = box.getSize(new THREE.Vector3())
+    const max_dim = Math.max(size.x, size.y, size.z)
+    const fitted = Math.min(6000, Math.max(100, max_dim * 3))
+    log.debug(`CSM range auto-fitted to scene: ${fitted.toFixed(0)} m (model extent ${max_dim.toFixed(0)} m)`)
+    return fitted
+  }
+
   private sync_csm(effective: { position: [number, number, number]; intensity: number; color: number }): void {
     const csm_settings = this.sun_settings!.csm!
-    const key = JSON.stringify(csm_settings)
+    const range = this.resolve_csm_range()
+    const key = JSON.stringify({ ...csm_settings, max_far: range })
     // CSM lightDirection is the direction light travels (sun -> scene),
     // i.e. the opposite of the scene -> sun position vector.
     const travel = new THREE.Vector3(-effective.position[0], -effective.position[1], -effective.position[2]).normalize()
@@ -326,14 +351,14 @@ export class Sun {
         camera: this.viewer.camera,
         parent: this.scene,
         cascades: csm_settings.cascades,
-        maxFar: csm_settings.max_far,
+        maxFar: range,
         mode: 'practical',
         shadowMapSize: csm_settings.shadow_map_size,
         shadowBias: csm_settings.shadow_bias,
         lightDirection: travel.clone(),
         lightIntensity: effective.intensity,
         lightNear: 1,
-        lightFar: csm_settings.max_far,
+        lightFar: range,
       })
       // Blend cascade boundaries so no hard transition lines stay visible.
       this.csm.fade = true

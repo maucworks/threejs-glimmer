@@ -14,8 +14,8 @@ export const ShadowCsmSettingsSchema = z.object({
   cascades: z.number().int().min(1).max(4).default(3),
   /** Shadow map resolution per cascade. */
   shadow_map_size: z.number().default(2048),
-  /** Farthest distance covered by the cascades, in world units. */
-  max_far: z.number().default(2000),
+  /** Farthest distance covered by the cascades, in world units (meters). */
+  max_far: z.number().min(0).default(0),
   /** Shadow bias for the cascade lights. */
   shadow_bias: z.number().default(0.001),
   /**

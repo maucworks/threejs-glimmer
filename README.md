@@ -574,12 +574,15 @@ sun: {
   color: 0xffffff,
   intensity: 2.2,
   solar: { latitude: 52.09, longitude: 4.31, datetime: '2026-06-21T13:00:00Z' },
-  csm: { cascades: 3, shadow_map_size: 2048, max_far: 2000 },
+  csm: { cascades: 3, shadow_map_size: 2048, max_far: 0 },
 }
 ```
 
-The cascades refresh every frame, so the shadows stay crisp while orbiting or
-scrubbing the time of day. Omit `csm` to keep the classic single shadow map.
+`max_far` is in meters; `0` (default) auto-fits the loaded models, so the
+cascades always match the architectural scale of the scene. Set an explicit
+value only to override. The cascades refresh every frame, so the shadows stay
+crisp while orbiting or scrubbing the time of day. Omit `csm` to keep the
+classic single shadow map.
 
 ## Configuration for Common Scenarios
 
@@ -865,7 +868,7 @@ Access-Control-Allow-Methods: GET
 ## Package Structure
 
 ```
-@maucwerk/glimmer@1.2.5
+@maucwerk/glimmer@1.2.6
 ├── dist/
 │   ├── index.d.ts          # Main TypeScript declarations
 │   ├── vite/
@@ -880,7 +883,11 @@ The package supports both ESM and CommonJS with complete TypeScript declarations
 
 ## Version History
 
-### v1.2.5 (Current)
+### v1.2.6 (Current)
+
+- ✅ CSM range auto-fits the scene in meters (`max_far: 0`); explicit value still wins
+
+### v1.2.5
 
 - ✅ Higher shadow bias (less acne striping); demo bird relies on the edge overlay instead of dense triangulation lines
 
