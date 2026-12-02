@@ -39,7 +39,6 @@ const glimmer = new Glimmer(container, {
     {
       url: `${base}assets/models/zwaluw_smooth.glb`,
       shadow: true,
-      conditional_edges: { color: 0x000000, line_width: 1, threshold_angle: 30 },
       frame_object: { fit_offset: 1.5, height_offset: 10 },
     },
     {

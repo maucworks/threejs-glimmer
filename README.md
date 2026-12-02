@@ -865,7 +865,7 @@ Access-Control-Allow-Methods: GET
 ## Package Structure
 
 ```
-@maucwerk/glimmer@1.2.3
+@maucwerk/glimmer@1.2.4
 ├── dist/
 │   ├── index.d.ts          # Main TypeScript declarations
 │   ├── vite/
@@ -880,7 +880,11 @@ The package supports both ESM and CommonJS with complete TypeScript declarations
 
 ## Version History
 
-### v1.2.3 (Current)
+### v1.2.4 (Current)
+
+- ✅ CSM reliability: shadow maps enabled in CSM mode, normal-bias control, tighter shadow camera depth range
+
+### v1.2.3
 
 - ✅ CSM cascade fading: no more visible transitions between cascades
 

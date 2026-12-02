@@ -331,6 +331,8 @@ export class Sun {
         shadowBias: csm_settings.shadow_bias,
         lightDirection: travel.clone(),
         lightIntensity: effective.intensity,
+        lightNear: 1,
+        lightFar: csm_settings.max_far,
       })
       // Blend cascade boundaries so no hard transition lines stay visible.
       this.csm.fade = true
