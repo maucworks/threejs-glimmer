@@ -21,9 +21,9 @@ All stateful Glimmer components extend `EventTarget` and emit lifecycle events. 
 ## Event Listening Pattern
 
 ```typescript
-import { Glimmer, StoryManager } from '@mauc/glimmer'
+import { Glimmer, StoryManager } from '@maucwerk/glimmer'
 
-const glimmer = new Glimmer(container, { /* settings */ })
+const glimmer = new Glimmer(container, {/* settings */})
 
 // Listen to Glimmer events
 glimmer.addEventListener('ready', (event) => {
@@ -58,6 +58,7 @@ story.addEventListener('slidechange', (event) => {
 **Fired when:** Glimmer initialization completes (environment loaded, models loaded)
 
 **Detail:**
+
 ```typescript
 {
   // Empty detail object
@@ -65,6 +66,7 @@ story.addEventListener('slidechange', (event) => {
 ```
 
 **Example:**
+
 ```typescript
 glimmer.addEventListener('ready', () => {
   console.log('Glimmer is ready to render')
@@ -77,13 +79,15 @@ glimmer.addEventListener('ready', () => {
 **Fired when:** Critical initialization error occurs
 
 **Detail:**
+
 ```typescript
 {
-  error: GlimmerError  // See ERROR_HANDLING.md
+  error: GlimmerError // See ERROR_HANDLING.md
 }
 ```
 
 **Example:**
+
 ```typescript
 glimmer.addEventListener('error', (event) => {
   const { error } = (event as CustomEvent).detail
@@ -96,6 +100,7 @@ glimmer.addEventListener('error', (event) => {
 **Fired when:** Glimmer is being disposed/cleaned up
 
 **Detail:**
+
 ```typescript
 {
   // Empty detail object
@@ -103,6 +108,7 @@ glimmer.addEventListener('error', (event) => {
 ```
 
 **Example:**
+
 ```typescript
 glimmer.addEventListener('dispose', () => {
   console.log('Glimmer disposed - cleaning up external resources')
@@ -120,6 +126,7 @@ glimmer.addEventListener('dispose', () => {
 **Fired when:** Settings are updated via `settings.update()`
 
 **Detail:**
+
 ```typescript
 {
   environment: EnvironmentSettingsType
@@ -128,6 +135,7 @@ glimmer.addEventListener('dispose', () => {
 ```
 
 **Example:**
+
 ```typescript
 glimmer.settings.addEventListener('update', (event) => {
   const detail = (event as CustomEvent).detail
@@ -141,6 +149,7 @@ glimmer.settings.addEventListener('update', (event) => {
 **Fired when:** HDR/environment texture finishes loading
 
 **Detail:**
+
 ```typescript
 {
   texture: THREE.Texture
@@ -148,6 +157,7 @@ glimmer.settings.addEventListener('update', (event) => {
 ```
 
 **Example:**
+
 ```typescript
 glimmer.settings.addEventListener('environmentTextureLoaded', (event) => {
   const { texture } = (event as CustomEvent).detail
@@ -166,14 +176,16 @@ glimmer.settings.addEventListener('environmentTextureLoaded', (event) => {
 **Fired when:** Viewport is resized
 
 **Detail:**
+
 ```typescript
 {
-  width: number   // New width in pixels
-  height: number  // New height in pixels
+  width: number // New width in pixels
+  height: number // New height in pixels
 }
 ```
 
 **Example:**
+
 ```typescript
 glimmer.viewer.addEventListener('resize', (event) => {
   const { width, height } = (event as CustomEvent).detail
@@ -186,13 +198,15 @@ glimmer.viewer.addEventListener('resize', (event) => {
 **Fired when:** Frame is rendered (fires every animation frame)
 
 **Detail:**
+
 ```typescript
 {
-  delta: number  // Time since last frame in seconds
+  delta: number // Time since last frame in seconds
 }
 ```
 
 **Example:**
+
 ```typescript
 glimmer.viewer.addEventListener('render', (event) => {
   const { delta } = (event as CustomEvent).detail
@@ -206,6 +220,7 @@ glimmer.viewer.addEventListener('render', (event) => {
 **Fired when:** Camera position or target changes
 
 **Detail:**
+
 ```typescript
 {
   position: THREE.Vector3
@@ -214,6 +229,7 @@ glimmer.viewer.addEventListener('render', (event) => {
 ```
 
 **Example:**
+
 ```typescript
 glimmer.viewer.addEventListener('camerachange', (event) => {
   const { position, target } = (event as CustomEvent).detail
@@ -226,6 +242,7 @@ glimmer.viewer.addEventListener('camerachange', (event) => {
 **Fired when:** Automatic orbit animation starts
 
 **Detail:**
+
 ```typescript
 {
   // Empty detail object
@@ -237,6 +254,7 @@ glimmer.viewer.addEventListener('camerachange', (event) => {
 **Fired when:** Automatic orbit animation stops (user interaction or manual stop)
 
 **Detail:**
+
 ```typescript
 {
   // Empty detail object
@@ -244,6 +262,7 @@ glimmer.viewer.addEventListener('camerachange', (event) => {
 ```
 
 **Example:**
+
 ```typescript
 glimmer.viewer.addEventListener('orbitstart', () => {
   console.log('Camera orbit started')
@@ -265,6 +284,7 @@ glimmer.viewer.addEventListener('orbitstop', () => {
 **Fired when:** Environment resource starts loading
 
 **Detail:**
+
 ```typescript
 {
   type: 'sky' | 'hdr' | 'ultra' | 'room' | 'none'
@@ -273,6 +293,7 @@ glimmer.viewer.addEventListener('orbitstop', () => {
 ```
 
 **Example:**
+
 ```typescript
 glimmer.environment.addEventListener('loading', (event) => {
   const { type, url } = (event as CustomEvent).detail
@@ -285,6 +306,7 @@ glimmer.environment.addEventListener('loading', (event) => {
 **Fired when:** Environment resource finishes loading
 
 **Detail:**
+
 ```typescript
 {
   type: 'sky' | 'hdr' | 'ultra' | 'room' | 'none'
@@ -294,6 +316,7 @@ glimmer.environment.addEventListener('loading', (event) => {
 ```
 
 **Example:**
+
 ```typescript
 glimmer.environment.addEventListener('loaded', (event) => {
   const { type, texture } = (event as CustomEvent).detail
@@ -306,6 +329,7 @@ glimmer.environment.addEventListener('loaded', (event) => {
 **Fired when:** Environment loading fails
 
 **Detail:**
+
 ```typescript
 {
   error: GlimmerError
@@ -315,6 +339,7 @@ glimmer.environment.addEventListener('loaded', (event) => {
 ```
 
 **Example:**
+
 ```typescript
 glimmer.environment.addEventListener('error', (event) => {
   const { error, url } = (event as CustomEvent).detail
@@ -327,6 +352,7 @@ glimmer.environment.addEventListener('error', (event) => {
 **Fired when:** Environment texture specifically loads (HDR, etc.)
 
 **Detail:**
+
 ```typescript
 {
   texture: THREE.Texture
@@ -344,14 +370,16 @@ glimmer.environment.addEventListener('error', (event) => {
 **Fired when:** Model starts loading
 
 **Detail:**
+
 ```typescript
 {
   url: string
-  index: number  // Index in models array
+  index: number // Index in models array
 }
 ```
 
 **Example:**
+
 ```typescript
 glimmer.model_manager.addEventListener('loading', (event) => {
   const { url, index } = (event as CustomEvent).detail
@@ -364,15 +392,17 @@ glimmer.model_manager.addEventListener('loading', (event) => {
 **Fired when:** Model finishes loading
 
 **Detail:**
+
 ```typescript
 {
   url: string
   index: number
-  model: Model  // Loaded Model instance
+  model: Model // Loaded Model instance
 }
 ```
 
 **Example:**
+
 ```typescript
 glimmer.model_manager.addEventListener('loaded', (event) => {
   const { url, model } = (event as CustomEvent).detail
@@ -385,6 +415,7 @@ glimmer.model_manager.addEventListener('loaded', (event) => {
 **Fired when:** Model loading fails
 
 **Detail:**
+
 ```typescript
 {
   error: GlimmerError
@@ -394,6 +425,7 @@ glimmer.model_manager.addEventListener('loaded', (event) => {
 ```
 
 **Example:**
+
 ```typescript
 glimmer.model_manager.addEventListener('error', (event) => {
   const { error, url } = (event as CustomEvent).detail
@@ -406,6 +438,7 @@ glimmer.model_manager.addEventListener('error', (event) => {
 **Fired when:** Model is added to the scene
 
 **Detail:**
+
 ```typescript
 {
   url: string
@@ -418,6 +451,7 @@ glimmer.model_manager.addEventListener('error', (event) => {
 **Fired when:** Model is removed from the scene
 
 **Detail:**
+
 ```typescript
 {
   url: string
@@ -435,21 +469,23 @@ glimmer.model_manager.addEventListener('error', (event) => {
 **Fired when:** Navigation to a new slide occurs
 
 **Detail:**
+
 ```typescript
 {
-  index: number           // New slide index
-  prev_index: number      // Previous slide index
-  slide: StorySlideType   // Full slide data
-  total: number           // Total slides in story
+  index: number // New slide index
+  prev_index: number // Previous slide index
+  slide: StorySlideType // Full slide data
+  total: number // Total slides in story
 }
 ```
 
 **Example:**
+
 ```typescript
 story.addEventListener('slidechange', (event) => {
   const { index, total, slide } = (event as CustomEvent).detail
   console.log(`Slide ${index + 1}/${total}: ${slide.title}`)
-  
+
   // Update UI indicators
   updateProgressBar(index, total)
   updateSlideTitle(slide.title)
@@ -461,6 +497,7 @@ story.addEventListener('slidechange', (event) => {
 **Fired when:** Story structure changes (add/delete/reorder slides)
 
 **Detail:**
+
 ```typescript
 {
   action: 'add' | 'update' | 'delete' | 'reorder'
@@ -470,6 +507,7 @@ story.addEventListener('slidechange', (event) => {
 ```
 
 **Example:**
+
 ```typescript
 story.addEventListener('storychange', (event) => {
   const { action, slides, affected_index } = (event as CustomEvent).detail
@@ -488,13 +526,15 @@ story.addEventListener('storychange', (event) => {
 **Fired when:** Slide transition begins
 
 **Detail:**
+
 ```typescript
 {
-  slide: StorySlideType  // Target slide being transitioned to
+  slide: StorySlideType // Target slide being transitioned to
 }
 ```
 
 **Example:**
+
 ```typescript
 story.transition_manager.addEventListener('transitionstart', (event) => {
   const { slide } = (event as CustomEvent).detail
@@ -508,13 +548,15 @@ story.transition_manager.addEventListener('transitionstart', (event) => {
 **Fired when:** Slide transition completes
 
 **Detail:**
+
 ```typescript
 {
-  slide: StorySlideType  // Slide that transition completed to
+  slide: StorySlideType // Slide that transition completed to
 }
 ```
 
 **Example:**
+
 ```typescript
 story.transition_manager.addEventListener('transitionend', (event) => {
   const { slide } = (event as CustomEvent).detail
@@ -536,6 +578,7 @@ story.transition_manager.addEventListener('transitionend', (event) => {
 **Fired when:** Orbit animation begins
 
 **Detail:**
+
 ```typescript
 {
   // Empty detail object
@@ -547,6 +590,7 @@ story.transition_manager.addEventListener('transitionend', (event) => {
 **Fired when:** Orbit animation stops
 
 **Detail:**
+
 ```typescript
 {
   // Empty detail object
@@ -633,8 +677,8 @@ glimmer.addEventListener('ready', (event) => {
 })
 
 // ✅ Best: Define event handler with types
-const handleReady = (event: CustomEvent<{ /* detail type */ }>) => {
-  const { /* typed properties */ } = event.detail
+const handleReady = (event: CustomEvent<{/* detail type */}>) => {
+  const {/* typed properties */} = event.detail
 }
 glimmer.addEventListener('ready', handleReady as EventListener)
 ```
@@ -659,7 +703,7 @@ story.removeEventListener('slidechange', handleSlideChange)
 ```typescript
 // ❌ Avoid: Event triggers itself
 glimmer.settings.addEventListener('update', (event) => {
-  glimmer.settings.update({ /* changes */ }) // Infinite loop!
+  glimmer.settings.update({/* changes */}) // Infinite loop!
 })
 
 // ✅ Better: Use flags or conditions
@@ -667,7 +711,7 @@ let isUpdating = false
 glimmer.settings.addEventListener('update', (event) => {
   if (isUpdating) return
   isUpdating = true
-  glimmer.settings.update({ /* changes */ })
+  glimmer.settings.update({/* changes */})
   isUpdating = false
 })
 ```
@@ -680,7 +724,7 @@ if (import.meta.env.DEV) {
   const logEvent = (name: string) => (event: Event) => {
     console.log(`[Event: ${name}]`, (event as CustomEvent).detail)
   }
-  
+
   glimmer.addEventListener('ready', logEvent('glimmer:ready'))
   glimmer.settings.addEventListener('update', logEvent('settings:update'))
   story.addEventListener('slidechange', logEvent('story:slidechange'))

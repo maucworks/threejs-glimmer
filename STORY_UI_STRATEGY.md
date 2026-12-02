@@ -3,12 +3,14 @@
 ## Current Situation
 
 **Glimmer StoryManager** (v1.0.10)
+
 - Core: Vanilla TypeScript classes
 - UI: Currently inline HTML/CSS in demo files
 - Architecture: Event-driven (CustomEvent pattern)
 - No template engine dependency
 
 **@portal Ecosystem** (Multi-App Portal)
+
 - Framework: **Lit** web components
 - Theme system: CSS custom properties (original, brutal, swiss variants)
 - Font: Inter (self-hosted WOFF2)
@@ -21,6 +23,7 @@
 ### Option 1: Lit Web Components (Recommended for @portal)
 
 **Pros:**
+
 - ✅ Native @portal alignment
 - ✅ Shadow DOM encapsulation
 - ✅ Reactive properties
@@ -30,10 +33,12 @@
 - ✅ Excellent performance
 
 **Cons:**
+
 - ❌ Adds dependency (but already in @portal)
 - ❌ Learning curve for Lit decorators
 
 **Example:**
+
 ```typescript
 import { LitElement, html, css } from 'lit'
 import { customElement, property } from 'lit/decorators.js'
@@ -42,14 +47,14 @@ import { customElement, property } from 'lit/decorators.js'
 export class StoryControls extends LitElement {
   @property({ type: Number }) currentSlide = 0
   @property({ type: Number }) totalSlides = 0
-  
+
   static styles = css`
     :host {
       display: flex;
       gap: var(--spacing-md, 1rem);
     }
   `
-  
+
   render() {
     return html`
       <button @click=${this.onPrev}>← Previous</button>
@@ -65,6 +70,7 @@ export class StoryControls extends LitElement {
 ### Option 2: Vanilla TypeScript (Current Approach)
 
 **Pros:**
+
 - ✅ Zero dependencies
 - ✅ Full control
 - ✅ Lightweight
@@ -72,20 +78,25 @@ export class StoryControls extends LitElement {
 - ✅ Simple mental model
 
 **Cons:**
+
 - ❌ Manual DOM manipulation
 - ❌ No reactivity
 - ❌ Verbose for complex UIs
 - ❌ No template syntax
 
 **Current Implementation:**
+
 ```typescript
 export class StoryControls {
   private element: HTMLElement
-  
-  constructor(private onNext: () => void, private onPrev: () => void) {
+
+  constructor(
+    private onNext: () => void,
+    private onPrev: () => void
+  ) {
     this.element = this.createElement()
   }
-  
+
   private createElement(): HTMLElement {
     const div = document.createElement('div')
     div.className = 'story-controls'
@@ -106,21 +117,23 @@ export class StoryControls {
 ### Option 3: Template Literals + Tagged Templates
 
 **Pros:**
+
 - ✅ No dependencies
 - ✅ Native ES6 feature
 - ✅ Type-safe with TypeScript
 - ✅ Good DX (syntax highlighting)
 
 **Cons:**
+
 - ❌ No reactivity
 - ❌ XSS risks without sanitization
 - ❌ Manual updates
 
 **Example (lit-html approach without Lit):**
+
 ```typescript
 function html(strings: TemplateStringsArray, ...values: any[]) {
-  return strings.reduce((result, str, i) => 
-    result + str + (values[i] || ''), '')
+  return strings.reduce((result, str, i) => result + str + (values[i] || ''), '')
 }
 
 const template = (count: number) => html`
@@ -135,12 +148,14 @@ const template = (count: number) => html`
 ### Option 4: Nunjucks (Traditional Template Engine)
 
 **Pros:**
+
 - ✅ Powerful templating features
 - ✅ Inheritance and includes
 - ✅ Filters and macros
 - ✅ Server-side compatible
 
 **Cons:**
+
 - ❌ Runtime dependency (~30KB)
 - ❌ String-based (not DOM-based)
 - ❌ No reactivity
@@ -154,12 +169,14 @@ const template = (count: number) => html`
 ### Option 5: Alpine.js (Lightweight Reactivity)
 
 **Pros:**
+
 - ✅ Small (~15KB)
 - ✅ Vue-like syntax
 - ✅ Reactive
 - ✅ HTML-first
 
 **Cons:**
+
 - ❌ Another dependency
 - ❌ Not web components
 - ❌ Different paradigm than @portal
@@ -169,24 +186,28 @@ const template = (count: number) => html`
 ## Recommendation: Dual Strategy
 
 ### For Glimmer Core Library
+
 **Keep vanilla TypeScript** for maximum flexibility:
+
 - Glimmer itself remains framework-agnostic
 - Users can integrate with any framework
 - Minimal dependencies
 - Current approach is working well
 
 ### For @portal Integration
+
 **Create Lit web components** in `@portal/story-viewer-3d`:
+
 ```typescript
 // @portal/story-viewer-3d
 import { LitElement, html } from 'lit'
-import { StoryManager } from '@mauc/glimmer'
+import { StoryManager } from '@maucwerk/glimmer'
 
 @customElement('portal-story-viewer-3d')
 export class PortalStoryViewer3D extends LitElement {
   @property({ type: String }) storyUrl: string
   private storyManager: StoryManager
-  
+
   render() {
     return html`
       <div class="viewer-container">
@@ -194,7 +215,8 @@ export class PortalStoryViewer3D extends LitElement {
           .currentSlide=${this.currentSlide}
           .totalSlides=${this.totalSlides}
           @next=${this.handleNext}
-          @prev=${this.handlePrev}>
+          @prev=${this.handlePrev}
+        >
         </portal-story-controls>
       </div>
     `
@@ -232,6 +254,7 @@ export class PortalStoryViewer3D extends LitElement {
 ### Package Nomenclature
 
 Following @portal conventions:
+
 ```json
 {
   "name": "@portal/story-viewer-3d",
@@ -241,7 +264,7 @@ Following @portal conventions:
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "dependencies": {
-    "@mauc/glimmer": "^1.0.10",
+    "@maucwerk/glimmer": "^1.0.10",
     "@portal/ui-components": "file:../ui-components",
     "lit": "^3.3.1"
   }
@@ -253,17 +276,20 @@ Following @portal conventions:
 ## Migration Path
 
 ### Phase 1: Glimmer Stays Vanilla ✅
+
 - Current StoryManager implementation (done)
 - Framework-agnostic core
 - Examples use inline HTML/CSS
 
 ### Phase 2: Create @portal/story-viewer-3d
+
 - Lit web component wrapper
 - Integrate @portal themes
 - Use @portal/ui-components (Button, Card, etc.)
 - Demo page with theme switcher
 
 ### Phase 3: Advanced Features
+
 - Story authoring UI (Lit components)
 - Timeline scrubber component
 - Annotation editor
@@ -289,7 +315,7 @@ Following @portal conventions:
   border-radius: var(--border-radius-md);
   box-shadow: var(--shadow-elevation);
   padding: var(--spacing-md);
-  
+
   button {
     background: var(--gradient-primary);
     color: var(--color-text-primary);
@@ -297,12 +323,12 @@ Following @portal conventions:
     padding: var(--spacing-sm) var(--spacing-md);
     border-radius: var(--border-radius-sm);
     transition: all 150ms ease-out;
-    
+
     &:hover:not(:disabled) {
       transform: var(--transform-hover);
       box-shadow: var(--shadow-elevation-hover);
     }
-    
+
     &:disabled {
       opacity: 0.5;
       cursor: not-allowed;
@@ -329,22 +355,26 @@ Following @portal conventions:
 ## Summary
 
 **For Glimmer Library:**
+
 - ✅ Keep vanilla TypeScript
 - ✅ Maintain zero UI dependencies
 - ✅ Provide headless API
 
 **For @portal Ecosystem:**
+
 - ✅ Use Lit web components
 - ✅ Create `@portal/story-viewer-3d` package
 - ✅ Integrate theme system
 - ✅ Reuse `@portal/ui-components`
 
 **No Nunjucks Needed:**
+
 - Nunjucks is for server-side templating
 - Lit provides better client-side solution
 - Already standardized in @portal
 
 This approach gives you:
+
 1. **Flexibility** - Glimmer works anywhere
 2. **Consistency** - @portal packages use same stack
 3. **Reusability** - Components shared across portal apps
@@ -416,8 +446,8 @@ story_manager.update_slide(1, { title: 'New Title' })
 story_manager.update_slide(2, {
   camera: {
     position: [10, 5, 10],
-    target: [0, 0, 0]
-  }
+    target: [0, 0, 0],
+  },
 })
 
 // Current slide is re-rendered if updated
@@ -465,12 +495,12 @@ Fired whenever story structure changes (add/update/delete/reorder/replace):
 ```typescript
 story_manager.addEventListener('storychange', (event) => {
   const { action, slides, affected_index, total } = event.detail
-  
+
   // action: 'add' | 'update' | 'delete' | 'reorder' | 'replace'
   // slides: Current slide array (read-only)
   // affected_index: Index of changed slide
   // total: Total slide count
-  
+
   // Host app can persist to backend/localStorage here
   save_to_backend(story_manager.export_story())
 })
@@ -483,7 +513,7 @@ Fired when navigating to a different slide:
 ```typescript
 story_manager.addEventListener('slidechange', (event) => {
   const { index, prev_index, slide, total } = event.detail
-  
+
   // Update UI to reflect current slide
   update_slide_indicator(index, total)
 })
@@ -501,7 +531,7 @@ story_manager.addEventListener('slidechange', (event) => {
 // Export button
 btn_export.addEventListener('click', () => {
   const json = story_manager.export_story()
-  
+
   // Download as file
   const blob = new Blob([json], { type: 'application/json' })
   const url = URL.createObjectURL(blob)
@@ -544,7 +574,7 @@ story_manager.addEventListener('storychange', () => {
     await fetch('/api/stories/123', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: json
+      body: json,
     })
   }, 1000) // Save 1s after last change
 })
@@ -563,20 +593,22 @@ story_manager.replace_story(story)
 @customElement('portal-story-editor')
 export class StoryEditor extends LitElement {
   @property({ type: String }) storyId: string
-  
+
   private story_manager: StoryManager
-  
+
   firstUpdated() {
     this.story_manager.addEventListener('storychange', (e) => {
       // Emit custom event for parent component
-      this.dispatchEvent(new CustomEvent('story-updated', {
-        detail: {
-          action: e.detail.action,
-          story: this.story_manager.export_story()
-        },
-        bubbles: true,
-        composed: true
-      }))
+      this.dispatchEvent(
+        new CustomEvent('story-updated', {
+          detail: {
+            action: e.detail.action,
+            story: this.story_manager.export_story(),
+          },
+          bubbles: true,
+          composed: true,
+        })
+      )
     })
   }
 }
@@ -597,19 +629,17 @@ See `examples/story-authoring-demo.html` for a complete working example featurin
 - **Live Updates** - UI syncs with storychange events
 
 Key features demonstrated:
+
 ```typescript
 // Capture current state
 btn_capture.addEventListener('click', () => {
-  const new_slide = story_manager.capture_current_state(
-    `slide-${Date.now()}`,
-    prompt('Slide title:')
-  )
+  const new_slide = story_manager.capture_current_state(`slide-${Date.now()}`, prompt('Slide title:'))
   story_manager.add_slide(new_slide)
 })
 
 // Edit slide
 story_manager.update_slide(index, {
-  title: prompt('New title:', slide.title)
+  title: prompt('New title:', slide.title),
 })
 
 // Delete slide (with validation)
@@ -650,12 +680,14 @@ story_manager.update_slide(999, {}) // ❌ Error: Invalid index
 ### Migration Path for @portal
 
 #### Phase 1: Glimmer Core (✅ Complete)
+
 - CRUD API implemented in StoryManager
 - Event system (`storychange`, `slidechange`)
 - Comprehensive test coverage (159 tests passing)
 - Demo: `examples/story-authoring-demo.html`
 
 #### Phase 2: @portal/story-viewer-3d (Next)
+
 - Lit web component wrapper
 - Integrate authoring UI as Lit components
 - Use @portal/ui-components (Button, Card, Modal)
@@ -663,6 +695,7 @@ story_manager.update_slide(999, {}) // ❌ Error: Invalid index
 - Backend integration with @portal API
 
 #### Phase 3: Advanced Authoring Features
+
 - Timeline scrubber for slide navigation
 - Visual annotation editor (drag-and-drop 2D annotations)
 - Camera path animation editor
@@ -695,6 +728,7 @@ See `src/__tests__/story_manager.test.ts` for comprehensive test coverage:
 - ✅ Error handling (invalid indices, schema validation)
 
 Run tests:
+
 ```bash
 npm test src/__tests__/story_manager.test.ts
 ```

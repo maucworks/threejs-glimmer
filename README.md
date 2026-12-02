@@ -19,7 +19,7 @@ A lightweight, interactive 3D model viewer for web applications with full TypeSc
 ## Installation
 
 ```bash
-npm install @mauc/glimmer
+npm install @maucwerk/glimmer
 ```
 
 ## Basic Implementation
@@ -45,7 +45,7 @@ Create a container element in your HTML:
 ### 2. TypeScript/JavaScript Implementation
 
 ```typescript
-import { Glimmer } from '@mauc/glimmer'
+import { Glimmer } from '@maucwerk/glimmer'
 
 // Get your container element
 const container = document.getElementById('model-viewer')!
@@ -70,7 +70,7 @@ That's it! Your website now has a fully interactive 3D viewer with complete Type
 ### Complete Type Safety
 
 ```typescript
-import { Glimmer, type GlimmerSettings, type ModelSettings } from '@mauc/glimmer'
+import { Glimmer, type GlimmerSettings, type ModelSettings } from '@maucwerk/glimmer'
 
 // Fully typed configuration
 const config: GlimmerSettings = {
@@ -117,7 +117,7 @@ import type {
   SectionBoxManager,
   MoveGizmo,
   RotateGizmo,
-} from '@mauc/glimmer'
+} from '@maucwerk/glimmer'
 ```
 
 ## Integration Examples
@@ -126,7 +126,7 @@ import type {
 
 ```tsx
 import React, { useEffect, useRef } from 'react'
-import { Glimmer } from '@mauc/glimmer'
+import { Glimmer } from '@maucwerk/glimmer'
 
 interface ModelViewerProps {
   modelUrl: string
@@ -178,7 +178,7 @@ function ProductPage() {
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
-import { Glimmer } from '@mauc/glimmer'
+import { Glimmer } from '@maucwerk/glimmer'
 
 interface Props {
   modelUrl: string
@@ -237,7 +237,7 @@ onUnmounted(() => {
     <div id="viewer" class="viewer"></div>
 
     <script type="module">
-      import { Glimmer } from '@mauc/glimmer'
+      import { Glimmer } from '@maucwerk/glimmer'
 
       const container = document.getElementById('viewer')
 
@@ -311,7 +311,7 @@ Create guided 3D tours, architectural walkthroughs, and interactive presentation
 ### Quick Example
 
 ```typescript
-import { Glimmer, StoryManager } from '@mauc/glimmer'
+import { Glimmer, StoryManager } from '@maucwerk/glimmer'
 
 // Initialize Glimmer
 const glimmer = new Glimmer(container, {
@@ -777,10 +777,10 @@ Ensure you have the correct import paths:
 
 ```typescript
 // ✅ Correct
-import { Glimmer } from '@mauc/glimmer'
+import { Glimmer } from '@maucwerk/glimmer'
 
 // ❌ Incorrect
-import { Glimmer } from '@mauc/glimmer/dist/index.js'
+import { Glimmer } from '@maucwerk/glimmer/dist/index.js'
 ```
 
 ### CORS Issues
@@ -802,7 +802,7 @@ Access-Control-Allow-Methods: GET
 ## Package Structure
 
 ```
-@mauc/glimmer@1.0.12
+@maucwerk/glimmer@1.0.13
 ├── dist/
 │   ├── index.d.ts          # Main TypeScript declarations
 │   ├── vite/
@@ -817,7 +817,13 @@ The package supports both ESM and CommonJS with complete TypeScript declarations
 
 ## Version History
 
-### v1.0.12 (Current)
+### v1.0.13 (Current)
+
+- ✅ **Renamed to `@maucwerk/glimmer`** - new npm scope under the maucwerk org
+- ✅ Clipping-plane section box, outlines, gizmos (see v1.0.12)
+- ✅ GitHub-based release workflow (build, test, type-check, publish)
+
+### v1.0.12
 
 - ✅ **Section Box (clipping planes)** - Live 6-plane clipping with earcut-filled section caps
 - ✅ **Outline** - Angle-threshold outlines (`OutlineMesh` / `OutlineMaterial`) with clipping support

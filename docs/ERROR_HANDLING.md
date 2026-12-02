@@ -24,33 +24,27 @@ Glimmer uses a unified error handling system based on the `GlimmerError` class. 
 
 ```typescript
 class GlimmerError extends Error {
-  message: string       // Human-readable description
-  component: string     // Component name (e.g., 'Environment', 'ModelLoader')
-  code: string          // Error code (e.g., 'HDR_LOAD_FAILED')
-  details?: any         // Optional context (URL, error object, etc.)
-  stack: string         // Stack trace (V8 only)
+  message: string // Human-readable description
+  component: string // Component name (e.g., 'Environment', 'ModelLoader')
+  code: string // Error code (e.g., 'HDR_LOAD_FAILED')
+  details?: any // Optional context (URL, error object, etc.)
+  stack: string // Stack trace (V8 only)
 }
 ```
 
 ### Creating Errors
 
 ```typescript
-import { GlimmerError, ERROR_CODES } from '@mauc/glimmer'
+import { GlimmerError, ERROR_CODES } from '@maucwerk/glimmer'
 
 // Basic error
-throw new GlimmerError(
-  'Failed to load HDR environment',
-  'Environment',
-  ERROR_CODES.HDR_LOAD_FAILED
-)
+throw new GlimmerError('Failed to load HDR environment', 'Environment', ERROR_CODES.HDR_LOAD_FAILED)
 
 // Error with details
-throw new GlimmerError(
-  'Model not found at URL',
-  'ModelLoader',
-  ERROR_CODES.MODEL_NOT_FOUND,
-  { url: 'https://example.com/model.glb', status: 404 }
-)
+throw new GlimmerError('Model not found at URL', 'ModelLoader', ERROR_CODES.MODEL_NOT_FOUND, {
+  url: 'https://example.com/model.glb',
+  status: 404,
+})
 ```
 
 ### Serialization
@@ -80,56 +74,56 @@ console.log(error.toString())
 
 ### Initialization Errors
 
-| Code | Component | Description |
-|------|-----------|-------------|
-| `RENDERER_INIT_FAILED` | Viewer | WebGL renderer failed to initialize |
-| `WEBGL_NOT_SUPPORTED` | Viewer | Browser doesn't support WebGL |
-| `INITIALIZATION_FAILED` | Glimmer | General initialization failure |
+| Code                    | Component | Description                         |
+| ----------------------- | --------- | ----------------------------------- |
+| `RENDERER_INIT_FAILED`  | Viewer    | WebGL renderer failed to initialize |
+| `WEBGL_NOT_SUPPORTED`   | Viewer    | Browser doesn't support WebGL       |
+| `INITIALIZATION_FAILED` | Glimmer   | General initialization failure      |
 
 ### Environment Errors
 
-| Code | Component | Description |
-|------|-----------|-------------|
-| `HDR_LOAD_FAILED` | Environment | HDR texture failed to load |
-| `HDR_COMPILE_FAILED` | Environment | HDR compilation failed |
-| `PMREM_INIT_FAILED` | Environment | PMREMGenerator initialization failed |
-| `ENVIRONMENT_UPDATE_FAILED` | Environment | Environment update failed |
-| `MISSING_URL` | Environment | Required URL not provided |
+| Code                        | Component   | Description                          |
+| --------------------------- | ----------- | ------------------------------------ |
+| `HDR_LOAD_FAILED`           | Environment | HDR texture failed to load           |
+| `HDR_COMPILE_FAILED`        | Environment | HDR compilation failed               |
+| `PMREM_INIT_FAILED`         | Environment | PMREMGenerator initialization failed |
+| `ENVIRONMENT_UPDATE_FAILED` | Environment | Environment update failed            |
+| `MISSING_URL`               | Environment | Required URL not provided            |
 
 ### Model Errors
 
-| Code | Component | Description |
-|------|-----------|-------------|
-| `MODEL_LOAD_FAILED` | ModelLoader | Model failed to load |
-| `MODEL_NOT_FOUND` | ModelLoader | Model URL returned 404 |
+| Code                   | Component   | Description                |
+| ---------------------- | ----------- | -------------------------- |
+| `MODEL_LOAD_FAILED`    | ModelLoader | Model failed to load       |
+| `MODEL_NOT_FOUND`      | ModelLoader | Model URL returned 404     |
 | `INVALID_MODEL_FORMAT` | ModelLoader | Model format not supported |
-| `GLTF_PARSE_FAILED` | ModelLoader | glTF parsing failed |
-| `INVALID_MODEL_URL` | ModelLoader | Model URL is invalid |
+| `GLTF_PARSE_FAILED`    | ModelLoader | glTF parsing failed        |
+| `INVALID_MODEL_URL`    | ModelLoader | Model URL is invalid       |
 
 ### Story Errors
 
-| Code | Component | Description |
-|------|-----------|-------------|
-| `INVALID_STORY_JSON` | StoryManager | Story JSON failed validation |
-| `INVALID_SLIDE_INDEX` | StoryManager | Slide index out of range |
-| `STORY_PARSE_FAILED` | StoryManager | Story parsing failed |
-| `ANNOTATION_RENDER_FAILED` | StoryManager | Annotation rendering failed |
+| Code                       | Component    | Description                  |
+| -------------------------- | ------------ | ---------------------------- |
+| `INVALID_STORY_JSON`       | StoryManager | Story JSON failed validation |
+| `INVALID_SLIDE_INDEX`      | StoryManager | Slide index out of range     |
+| `STORY_PARSE_FAILED`       | StoryManager | Story parsing failed         |
+| `ANNOTATION_RENDER_FAILED` | StoryManager | Annotation rendering failed  |
 
 ### Settings Errors
 
-| Code | Component | Description |
-|------|-----------|-------------|
-| `INVALID_SETTINGS` | Settings | Settings validation failed |
-| `VALIDATION_FAILED` | Settings | Zod schema validation failed |
-| `SETTINGS_MERGE_FAILED` | Settings | Settings merge operation failed |
+| Code                    | Component | Description                     |
+| ----------------------- | --------- | ------------------------------- |
+| `INVALID_SETTINGS`      | Settings  | Settings validation failed      |
+| `VALIDATION_FAILED`     | Settings  | Zod schema validation failed    |
+| `SETTINGS_MERGE_FAILED` | Settings  | Settings merge operation failed |
 
 ### Runtime Errors
 
-| Code | Component | Description |
-|------|-----------|-------------|
-| `DISPOSED_INSTANCE` | Multiple | Operation on disposed instance |
-| `INVALID_STATE` | Multiple | Invalid component state |
-| `OPERATION_FAILED` | Multiple | Generic operation failure |
+| Code                | Component | Description                    |
+| ------------------- | --------- | ------------------------------ |
+| `DISPOSED_INSTANCE` | Multiple  | Operation on disposed instance |
+| `INVALID_STATE`     | Multiple  | Invalid component state        |
+| `OPERATION_FAILED`  | Multiple  | Generic operation failure      |
 
 ---
 
@@ -138,12 +132,12 @@ console.log(error.toString())
 ### 1. Try-Catch for Async Operations
 
 ```typescript
-import { Glimmer, GlimmerError } from '@mauc/glimmer'
+import { Glimmer, GlimmerError } from '@maucwerk/glimmer'
 
 async function initializeViewer() {
   try {
     const glimmer = new Glimmer(container, {
-      environment: { type: 'hdr', url: '/assets/environment.hdr' }
+      environment: { type: 'hdr', url: '/assets/environment.hdr' },
     })
     await glimmer.initialize()
     console.log('Glimmer initialized successfully')
@@ -152,11 +146,11 @@ async function initializeViewer() {
       console.error(`${error.component} error:`, error.message)
       console.error('Code:', error.code)
       console.error('Details:', error.details)
-      
+
       // Handle specific errors
       if (error.code === ERROR_CODES.HDR_LOAD_FAILED) {
         // Fallback to 'sky' environment
-        glimmer.settings.update({ environment: { type: 'sky' }})
+        glimmer.settings.update({ environment: { type: 'sky' } })
       }
     } else {
       // Unexpected error
@@ -172,10 +166,10 @@ async function initializeViewer() {
 // Listen for errors emitted as events
 glimmer.addEventListener('error', (event) => {
   const error = (event as CustomEvent<{ error: GlimmerError }>).detail.error
-  
+
   // Log to error tracking service
   logToSentry(error.toJSON())
-  
+
   // Display user-friendly message
   showErrorToast(`Failed to initialize: ${error.message}`)
 })
@@ -183,15 +177,15 @@ glimmer.addEventListener('error', (event) => {
 glimmer.environment.addEventListener('error', (event) => {
   const { error, url } = (event as CustomEvent).detail
   console.error(`Environment error loading ${url}:`, error.message)
-  
+
   // Fallback to safe default
-  glimmer.settings.update({ environment: { type: 'none' }})
+  glimmer.settings.update({ environment: { type: 'none' } })
 })
 
 glimmer.model_manager.addEventListener('error', (event) => {
   const { error, url, index } = (event as CustomEvent).detail
   console.error(`Model ${index} failed to load from ${url}:`, error.message)
-  
+
   // Remove failed model from settings
   const models = glimmer.settings.get('models').filter((_, i) => i !== index)
   glimmer.settings.update({ models })
@@ -201,8 +195,8 @@ glimmer.model_manager.addEventListener('error', (event) => {
 ### 3. Validation Errors (Zod)
 
 ```typescript
-import { StoryManager } from '@mauc/glimmer'
-import { GlimmerError, ERROR_CODES } from '@mauc/glimmer'
+import { StoryManager } from '@maucwerk/glimmer'
+import { GlimmerError, ERROR_CODES } from '@maucwerk/glimmer'
 
 try {
   const story = new StoryManager(glimmer, invalidStoryJSON)
@@ -210,13 +204,13 @@ try {
   if (error instanceof GlimmerError && error.code === ERROR_CODES.INVALID_STORY_JSON) {
     // Zod validation error details are in error.details
     const zodError = error.details?.error
-    
+
     if (zodError) {
       zodError.errors.forEach((err: any) => {
         console.error(`Validation error at ${err.path.join('.')}: ${err.message}`)
       })
     }
-    
+
     // Display validation errors to user
     showValidationErrors(zodError.errors)
   }
@@ -230,14 +224,14 @@ try {
 async function loadEnvironment(url: string) {
   try {
     glimmer.settings.update({
-      environment: { type: 'hdr', url, transparent: false }
+      environment: { type: 'hdr', url, transparent: false },
     })
     await glimmer.environment.ready
   } catch (error) {
     if (error instanceof GlimmerError && error.code === ERROR_CODES.HDR_LOAD_FAILED) {
       console.warn('HDR failed to load, falling back to sky')
       glimmer.settings.update({
-        environment: { type: 'sky', transparent: false }
+        environment: { type: 'sky', transparent: false },
       })
     } else {
       throw error // Re-throw unexpected errors
@@ -257,7 +251,7 @@ function getErrorMessage(error: GlimmerError): string {
     [ERROR_CODES.WEBGL_NOT_SUPPORTED]: 'Your browser does not support 3D graphics. Please use a modern browser.',
     [ERROR_CODES.INVALID_STORY_JSON]: 'The story file is invalid or corrupted.',
   }
-  
+
   return messages[error.code] || 'An unexpected error occurred. Please refresh the page.'
 }
 
@@ -276,11 +270,7 @@ glimmer.addEventListener('error', (event) => {
 
 ```typescript
 // ✅ Good
-throw new GlimmerError(
-  'Model URL is required',
-  'ModelLoader',
-  ERROR_CODES.INVALID_MODEL_URL
-)
+throw new GlimmerError('Model URL is required', 'ModelLoader', ERROR_CODES.INVALID_MODEL_URL)
 
 // ❌ Avoid
 throw new Error('Model URL is required') // Generic error
@@ -290,19 +280,14 @@ throw new Error('Model URL is required') // Generic error
 
 ```typescript
 // ✅ Good: Provide debugging context
-throw new GlimmerError(
-  'Failed to load HDR texture',
-  'Environment',
-  ERROR_CODES.HDR_LOAD_FAILED,
-  { url, error: originalError, status: response.status }
-)
+throw new GlimmerError('Failed to load HDR texture', 'Environment', ERROR_CODES.HDR_LOAD_FAILED, {
+  url,
+  error: originalError,
+  status: response.status,
+})
 
 // ❌ Avoid: No context
-throw new GlimmerError(
-  'Failed to load HDR texture',
-  'Environment',
-  ERROR_CODES.HDR_LOAD_FAILED
-)
+throw new GlimmerError('Failed to load HDR texture', 'Environment', ERROR_CODES.HDR_LOAD_FAILED)
 ```
 
 ### ✅ DO: Handle Errors at Appropriate Levels
@@ -316,17 +301,17 @@ class ModelManager {
       return model
     } catch (error) {
       // Emit event for external handling
-      this.dispatchEvent(new CustomEvent('error', {
-        detail: { error, url }
-      }))
-      
-      // Throw for caller to handle
-      throw new GlimmerError(
-        `Failed to load model from ${url}`,
-        'ModelManager',
-        ERROR_CODES.MODEL_LOAD_FAILED,
-        { url, error }
+      this.dispatchEvent(
+        new CustomEvent('error', {
+          detail: { error, url },
+        })
       )
+
+      // Throw for caller to handle
+      throw new GlimmerError(`Failed to load model from ${url}`, 'ModelManager', ERROR_CODES.MODEL_LOAD_FAILED, {
+        url,
+        error,
+      })
     }
   }
 }
@@ -357,9 +342,9 @@ try {
       code: error.code,
       message: error.message,
       details: error.details,
-      stack: error.stack
+      stack: error.stack,
     })
-    
+
     // Send to analytics
     analytics.trackError(error.toJSON())
   }
@@ -385,7 +370,7 @@ async function loadEnvironment() {
   } catch (error) {
     console.error('Environment loading failed:', error)
     // Optionally fallback
-    glimmer.settings.update({ environment: { type: 'none', transparent: false }})
+    glimmer.settings.update({ environment: { type: 'none', transparent: false } })
   }
 }
 ```
@@ -394,12 +379,14 @@ async function loadEnvironment() {
 
 ```typescript
 // ❌ Avoid: Magic strings
-if (error.code === 'MODEL_LOAD_FAILED') { }
+if (error.code === 'MODEL_LOAD_FAILED') {
+}
 
 // ✅ Better: Use ERROR_CODES constant
-import { ERROR_CODES } from '@mauc/glimmer'
+import { ERROR_CODES } from '@maucwerk/glimmer'
 
-if (error.code === ERROR_CODES.MODEL_LOAD_FAILED) { }
+if (error.code === ERROR_CODES.MODEL_LOAD_FAILED) {
+}
 ```
 
 ---
@@ -419,7 +406,7 @@ async function loadWithRetry(url: string, maxRetries = 3): Promise<void> {
         if (attempt < maxRetries - 1) {
           const delay = Math.pow(2, attempt) * 1000 // 1s, 2s, 4s
           console.warn(`Retry ${attempt + 1}/${maxRetries} after ${delay}ms`)
-          await new Promise(resolve => setTimeout(resolve, delay))
+          await new Promise((resolve) => setTimeout(resolve, delay))
         } else {
           throw error // Final attempt failed
         }
@@ -437,27 +424,27 @@ async function loadWithRetry(url: string, maxRetries = 3): Promise<void> {
 async function loadEnvironmentWithFallback(urls: string[]): Promise<void> {
   for (const url of urls) {
     try {
-      glimmer.settings.update({ environment: { type: 'hdr', url, transparent: false }})
+      glimmer.settings.update({ environment: { type: 'hdr', url, transparent: false } })
       await glimmer.environment.ready
       return // Success
     } catch (error) {
       console.warn(`Failed to load ${url}, trying next fallback`)
     }
   }
-  
+
   // All failed, use safe default
   console.warn('All environment URLs failed, using default sky')
-  glimmer.settings.update({ environment: { type: 'sky', transparent: false }})
+  glimmer.settings.update({ environment: { type: 'sky', transparent: false } })
 }
 ```
 
 ### 3. Partial Success
 
 ```typescript
-async function loadModels(urls: string[]): Promise<{ loaded: string[], failed: string[] }> {
+async function loadModels(urls: string[]): Promise<{ loaded: string[]; failed: string[] }> {
   const loaded: string[] = []
   const failed: string[] = []
-  
+
   for (const url of urls) {
     try {
       await glimmer.model_manager.load_model(url)
@@ -469,7 +456,7 @@ async function loadModels(urls: string[]): Promise<{ loaded: string[], failed: s
       }
     }
   }
-  
+
   return { loaded, failed }
 }
 
@@ -488,17 +475,14 @@ if (failed.length > 0) {
 
 ```typescript
 import { describe, it, expect } from 'vitest'
-import { GlimmerError, ERROR_CODES } from '@mauc/glimmer'
+import { GlimmerError, ERROR_CODES } from '@maucwerk/glimmer'
 
 describe('Error handling', () => {
   it('should throw GlimmerError with correct properties', () => {
-    const error = new GlimmerError(
-      'Test message',
-      'TestComponent',
-      ERROR_CODES.OPERATION_FAILED,
-      { testDetail: 'value' }
-    )
-    
+    const error = new GlimmerError('Test message', 'TestComponent', ERROR_CODES.OPERATION_FAILED, {
+      testDetail: 'value',
+    })
+
     expect(error).toBeInstanceOf(GlimmerError)
     expect(error).toBeInstanceOf(Error)
     expect(error.message).toBe('Test message')
@@ -506,27 +490,25 @@ describe('Error handling', () => {
     expect(error.code).toBe(ERROR_CODES.OPERATION_FAILED)
     expect(error.details).toEqual({ testDetail: 'value' })
   })
-  
+
   it('should serialize to JSON correctly', () => {
     const error = new GlimmerError('Message', 'Component', 'CODE')
     const json = error.toJSON()
-    
+
     expect(json).toHaveProperty('name', 'GlimmerError')
     expect(json).toHaveProperty('message', 'Message')
     expect(json).toHaveProperty('component', 'Component')
     expect(json).toHaveProperty('code', 'CODE')
     expect(json).toHaveProperty('stack')
   })
-  
+
   it('should emit error events', async () => {
     const errorHandler = vi.fn()
     glimmer.addEventListener('error', errorHandler)
-    
+
     // Trigger error
-    await expect(
-      glimmer.environment.set_hdr_environment('invalid-url')
-    ).rejects.toThrow(GlimmerError)
-    
+    await expect(glimmer.environment.set_hdr_environment('invalid-url')).rejects.toThrow(GlimmerError)
+
     expect(errorHandler).toHaveBeenCalled()
     const event = errorHandler.mock.calls[0][0]
     expect(event.detail.error).toBeInstanceOf(GlimmerError)
@@ -559,7 +541,7 @@ try {
   if (error instanceof GlimmerError) {
     console.error(`${error.component} ${error.code}:`, error.message)
     console.error('Details:', error.details)
-    
+
     // Programmatic handling by error code
     if (error.code === ERROR_CODES.WEBGL_NOT_SUPPORTED) {
       showFallbackContent()

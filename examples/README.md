@@ -213,7 +213,7 @@ See `demo-story.json` for a complete example.
 
 ```html
 <script type="module">
-  import { Glimmer, StoryManager } from '@mauc/glimmer'
+  import { Glimmer, StoryManager } from '@maucwerk/glimmer'
 
   const container = document.getElementById('viewer')
   const glimmer = new Glimmer(container, {})
