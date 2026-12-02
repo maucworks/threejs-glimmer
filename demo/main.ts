@@ -16,6 +16,7 @@ const glimmer = new Glimmer(container, {
     {
       url: `${base}assets/models/zwaluw_smooth.glb`,
       shadow: true,
+      frame_object: { fit_offset: 1.5, height_offset: 10 },
     },
   ],
 })
