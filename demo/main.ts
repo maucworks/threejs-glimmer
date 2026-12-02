@@ -24,6 +24,10 @@ const glimmer = new Glimmer(container, {
       shadow: true,
     },
     {
+      url: `${base}assets/models/zwaluw_edge.glb`,
+      threshold_edges: { color: 0xaaaaaa, line_width: 1, threshold_angle: 60 },
+    },
+    {
       url: `${base}assets/models/windmolen.glb`,
       shadow: true,
       conditional_edges: { color: 0x000000, line_width: 1, threshold_angle: 2 },
