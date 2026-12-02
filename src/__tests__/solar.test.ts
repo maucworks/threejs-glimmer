@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { solar_position, solar_light } from '../environment/solar'
-import { SolarSettingsSchema } from '../settings/schema'
+import { SolarSettingsSchema, SunSettingsSchema } from '../settings/schema'
 
 describe('solar_position', () => {
   it('should place the sun high in the south at a Dutch summer midday', () => {
@@ -70,5 +70,18 @@ describe('SolarSettingsSchema', () => {
   it('should reject out-of-range latitude and invalid datetimes', () => {
     expect(() => SolarSettingsSchema.parse({ latitude: 100, longitude: 0, datetime: '2026-06-21T12:00:00Z' })).toThrow()
     expect(() => SolarSettingsSchema.parse({ latitude: 52, longitude: 0, datetime: 'not-a-date' })).toThrow()
+  })
+})
+
+describe('SunSettingsSchema csm block', () => {
+  it('should default the cascade configuration', () => {
+    const parsed = SunSettingsSchema.parse({ csm: {} })
+    expect(parsed.csm!.cascades).toBe(3)
+    expect(parsed.csm!.shadow_map_size).toBe(2048)
+    expect(parsed.csm!.max_far).toBe(2000)
+  })
+
+  it('should reject out-of-range cascade counts', () => {
+    expect(() => SunSettingsSchema.parse({ csm: { cascades: 8 } })).toThrow()
   })
 })

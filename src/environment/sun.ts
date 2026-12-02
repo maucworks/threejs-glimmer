@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { CSM } from 'three/examples/jsm/csm/CSM.js'
 import { Viewer } from '../viewer'
 import { Settings } from '../settings'
 import { get_max_dim } from '../utils'
@@ -24,6 +25,9 @@ export class Sun {
   private model_manager: ModelManager
   public sun: THREE.DirectionalLight | null = null
   private environment: Environment
+  private csm: CSM | null = null
+  private csm_key: string | null = null
+  private csm_callback: ((delta: number) => void) | null = null
 
   constructor(viewer: Viewer, settings: Settings, environment: Environment, model_manager: ModelManager) {
     this.viewer = viewer
@@ -64,7 +68,10 @@ export class Sun {
     }
     // In the Sun constructor or ModelManager event:
     this.model_manager.ready.then(() => {
-      if (!this.sun_settings) return
+      if (!this.sun_settings) {
+        this.teardown_csm()
+        return
+      }
       // Algorithmic sun wins over everything: location + time fully
       // determine position, intensity and color (without touching settings).
       const overrides = this.apply_solar()
@@ -78,10 +85,22 @@ export class Sun {
           this.sun_settings.position = [pos.x, pos.y, pos.z]
         }
       }
-      this.sun_create(overrides ?? undefined) // Or, just sun_fit_shadow() if sun is already created
+      const effective = overrides ?? {
+        position: this.sun_settings.position,
+        intensity: this.sun_settings.intensity,
+        color: this.sun_settings.color,
+      }
+      if (this.sun_settings.csm) {
+        // Cascaded shadow maps carry the light: no classic sun needed.
+        this.remove_classic_sun()
+        this.sync_csm(effective)
+      } else {
+        this.teardown_csm()
+        this.sun_create(overrides ?? undefined) // Or, just sun_fit_shadow() if sun is already created
+      }
       // Keep the sky dome's sun disc aligned with the light in all modes
       // (solar, explicit position, or env-map inference).
-      if (this.sun_settings) this.sync_sky(overrides?.position ?? this.sun_settings.position)
+      if (this.sun_settings) this.sync_sky(effective.position)
     })
   }
 
@@ -273,11 +292,77 @@ export class Sun {
     return position.multiplyScalar(100) // Scale to a reasonable distance
   }
 
-  public dispose(): void {
+  /**
+   * Remove the classic single-light sun (used when CSM carries the light).
+   */
+  private remove_classic_sun(): void {
     if (this.sun) {
       this.scene.remove(this.sun)
       this.sun.dispose?.()
       this.sun = null
     }
+  }
+
+  /**
+   * Create or update the cascaded shadow map rig. The CSM owns one
+   * directional light per cascade; direction, intensity and color follow the
+   * effective sun, and the rig is refreshed every frame via the viewer loop.
+   * Recreated only when the cascade configuration itself changes.
+   */
+  private sync_csm(effective: { position: [number, number, number]; intensity: number; color: number }): void {
+    const csm_settings = this.sun_settings!.csm!
+    const key = JSON.stringify(csm_settings)
+    // CSM lightDirection is the direction light travels (sun -> scene),
+    // i.e. the opposite of the scene -> sun position vector.
+    const travel = new THREE.Vector3(-effective.position[0], -effective.position[1], -effective.position[2]).normalize()
+
+    if (!this.csm || this.csm_key !== key) {
+      this.teardown_csm()
+      this.csm = new CSM({
+        camera: this.viewer.camera,
+        parent: this.scene,
+        cascades: csm_settings.cascades,
+        maxFar: csm_settings.max_far,
+        mode: 'practical',
+        shadowMapSize: csm_settings.shadow_map_size,
+        shadowBias: csm_settings.shadow_bias,
+        lightDirection: travel.clone(),
+        lightIntensity: effective.intensity,
+      })
+      this.csm.lights.forEach((light) => {
+        light.color.set(effective.color)
+        light.intensity = effective.intensity
+      })
+      this.csm_callback = () => {
+        this.csm?.update()
+      }
+      this.viewer.register_animation_callback(this.csm_callback)
+      this.csm_key = key
+    } else {
+      this.csm.lightDirection.copy(travel)
+      this.csm.lightIntensity = effective.intensity
+      this.csm.lights.forEach((light) => {
+        light.color.set(effective.color)
+        light.intensity = effective.intensity
+      })
+    }
+  }
+
+  private teardown_csm(): void {
+    if (this.csm_callback) {
+      this.viewer.unregister_animation_callback(this.csm_callback)
+      this.csm_callback = null
+    }
+    if (this.csm) {
+      this.csm.remove()
+      this.csm.dispose()
+      this.csm = null
+    }
+    this.csm_key = null
+  }
+
+  public dispose(): void {
+    this.teardown_csm()
+    this.remove_classic_sun()
   }
 }

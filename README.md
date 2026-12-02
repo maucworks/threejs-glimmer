@@ -563,6 +563,24 @@ Notes:
 - Computed values are never written back to settings, so repeated updates can't drift.
 - Helpers `solar_position()` and `solar_light()` are exported for custom use.
 
+### Crisp shadows with CSM
+
+On large sites a single shadow map spreads its texels too thin (blocky or
+streaky shadows). Add a `csm` block to switch the sun to cascaded shadow maps —
+tight per-cascade frustums that follow the camera:
+
+```typescript
+sun: {
+  color: 0xffffff,
+  intensity: 2.2,
+  solar: { latitude: 52.09, longitude: 4.31, datetime: '2026-06-21T13:00:00Z' },
+  csm: { cascades: 3, shadow_map_size: 2048, max_far: 2000 },
+}
+```
+
+The cascades refresh every frame, so the shadows stay crisp while orbiting or
+scrubbing the time of day. Omit `csm` to keep the classic single shadow map.
+
 ## Configuration for Common Scenarios
 
 ### E-commerce Product Display
@@ -847,7 +865,7 @@ Access-Control-Allow-Methods: GET
 ## Package Structure
 
 ```
-@maucwerk/glimmer@1.1.3
+@maucwerk/glimmer@1.2.0
 ├── dist/
 │   ├── index.d.ts          # Main TypeScript declarations
 │   ├── vite/
@@ -862,7 +880,11 @@ The package supports both ESM and CommonJS with complete TypeScript declarations
 
 ## Version History
 
-### v1.1.3 (Current)
+### v1.2.0 (Current)
+
+- ✅ **CSM shadows** - Opt-in cascaded shadow maps (`sun.csm`) for crisp shadows on large sites
+
+### v1.1.3
 
 - ✅ Sky ambient dimmed to fill level (0.4) — no more blown-out midday; HDR/room keep full strength
 

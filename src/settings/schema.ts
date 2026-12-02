@@ -9,6 +9,18 @@ export const SolarSettingsSchema = z.object({
 })
 export type SolarSettingsType = z.infer<typeof SolarSettingsSchema>
 
+export const ShadowCsmSettingsSchema = z.object({
+  /** Number of shadow cascades (more = crisper near shadows, higher cost). */
+  cascades: z.number().int().min(1).max(4).default(3),
+  /** Shadow map resolution per cascade. */
+  shadow_map_size: z.number().default(2048),
+  /** Farthest distance covered by the cascades, in world units. */
+  max_far: z.number().default(2000),
+  /** Shadow bias for the cascade lights. */
+  shadow_bias: z.number().default(0.000001),
+})
+export type ShadowCsmSettingsType = z.infer<typeof ShadowCsmSettingsSchema>
+
 export const SunSettingsSchema = z.object({
   color: z.number().default(0xff0000),
   intensity: z.number().default(1),
@@ -20,6 +32,12 @@ export const SunSettingsSchema = z.object({
    * color are treated as midday references and dim/warm toward the horizon.
    */
   solar: SolarSettingsSchema.optional(),
+  /**
+   * Cascaded shadow maps: crisp sun shadows on large sites where a single
+   * shadow map spreads its texels too thin. Replaces the classic shadow map
+   * (tight per-cascade frustums instead of one scene-wide frustum).
+   */
+  csm: ShadowCsmSettingsSchema.optional(),
 })
 export type SunSettingsType = z.infer<typeof SunSettingsSchema> // Infer the correct type from the schema
 
