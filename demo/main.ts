@@ -10,7 +10,7 @@ let auto_orbit = true
 const glimmer = new Glimmer(container, {
   environment: {
     type: 'sky',
-    sun: { intensity: 1.5 },
+    sun: { color: 0xffffff, intensity: 1.8, position: [60, 100, 40] },
   },
   models: [
     {
