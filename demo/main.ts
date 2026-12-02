@@ -16,7 +16,22 @@ const glimmer = new Glimmer(container, {
     {
       url: `${base}assets/models/zwaluw_smooth.glb`,
       shadow: true,
+      conditional_edges: { color: 0x000000, line_width: 2, threshold_angle: 2 },
       frame_object: { fit_offset: 1.5, height_offset: 10 },
+    },
+    {
+      url: `${base}assets/models/zwaluw_site.glb`,
+      shadow: true,
+    },
+    {
+      url: `${base}assets/models/windmolen.glb`,
+      shadow: true,
+      conditional_edges: { color: 0x000000, line_width: 1, threshold_angle: 2 },
+    },
+    {
+      url: `${base}assets/models/ppl.glb`,
+      shadow: true,
+      conditional_edges: { color: 0x000000, line_width: 1, threshold_angle: 2 },
     },
   ],
 })
