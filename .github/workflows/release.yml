@@ -41,7 +41,7 @@ jobs:
 
   build:
     needs: check
-    if: needs.check.outputs.version_changed == 'true'
+    if: needs.check.outputs.version_changed == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -74,7 +74,7 @@ jobs:
 
   publish:
     needs: [check, build]
-    if: needs.check.outputs.version_changed == 'true'
+    if: needs.check.outputs.version_changed == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     environment: production
     permissions:
@@ -95,6 +95,12 @@ jobs:
         with:
           name: dist
           path: dist/
+
+      # Trusted publishing needs npm >= 11.5.1 (Node 22 ships npm 10)
+      - name: Upgrade npm
+        run: |
+          npm install -g npm@latest
+          npm --version
 
       # Trusted Publishing via OIDC: no NODE_AUTH_TOKEN needed.
       # npm exchanges the GitHub OIDC token automatically.
