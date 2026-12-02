@@ -847,7 +847,7 @@ Access-Control-Allow-Methods: GET
 ## Package Structure
 
 ```
-@maucwerk/glimmer@1.1.0
+@maucwerk/glimmer@1.1.1
 ├── dist/
 │   ├── index.d.ts          # Main TypeScript declarations
 │   ├── vite/
@@ -862,7 +862,11 @@ The package supports both ESM and CommonJS with complete TypeScript declarations
 
 ## Version History
 
-### v1.1.0 (Current)
+### v1.1.1 (Current)
+
+- ✅ Sky dome sun disc follows the light (solar, explicit or HDR-inferred position)
+
+### v1.1.0
 
 - ✅ **Solar sun** - True sun position from latitude/longitude/datetime via SunCalc; intensity dims and color warms toward the horizon, off at night
 - ✅ Sun keeps its configured position when no HDR environment is loaded

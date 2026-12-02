@@ -79,7 +79,25 @@ export class Sun {
         }
       }
       this.sun_create(overrides ?? undefined) // Or, just sun_fit_shadow() if sun is already created
+      // Keep the sky dome's sun disc aligned with the light in all modes
+      // (solar, explicit position, or env-map inference).
+      if (this.sun_settings) this.sync_sky(overrides?.position ?? this.sun_settings.position)
     })
+  }
+
+  /**
+   * Point the procedural sky dome at the same sun the light uses, so the
+   * visible sun disc and the lighting direction stay in agreement.
+   */
+  private sync_sky(position?: [number, number, number]): void {
+    if (!position) return
+    const sky = this.environment.sky
+    if (!sky) return
+    const uniforms = (sky.material as THREE.ShaderMaterial).uniforms
+    if (!uniforms?.sunPosition) return
+    ;(uniforms.sunPosition.value as THREE.Vector3).copy(
+      new THREE.Vector3(position[0], position[1], position[2]).normalize()
+    )
   }
 
   sun_fit_object(fit_object: THREE.Object3D = this.scene) {
