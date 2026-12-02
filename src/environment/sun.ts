@@ -86,18 +86,12 @@ export class Sun {
   }
 
   /**
-   * Point the procedural sky dome at the same sun the light uses, so the
-   * visible sun disc and the lighting direction stay in agreement.
+   * Point the sky dome (and its image-based ambient light) at the same sun
+   * the directional light uses, so sky and lighting stay in agreement.
    */
   private sync_sky(position?: [number, number, number]): void {
     if (!position) return
-    const sky = this.environment.sky
-    if (!sky) return
-    const uniforms = (sky.material as THREE.ShaderMaterial).uniforms
-    if (!uniforms?.sunPosition) return
-    ;(uniforms.sunPosition.value as THREE.Vector3).copy(
-      new THREE.Vector3(position[0], position[1], position[2]).normalize()
-    )
+    this.environment.update_sky_environment(new THREE.Vector3(position[0], position[1], position[2]))
   }
 
   sun_fit_object(fit_object: THREE.Object3D = this.scene) {

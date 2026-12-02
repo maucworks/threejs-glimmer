@@ -847,7 +847,7 @@ Access-Control-Allow-Methods: GET
 ## Package Structure
 
 ```
-@maucwerk/glimmer@1.1.1
+@maucwerk/glimmer@1.1.2
 ├── dist/
 │   ├── index.d.ts          # Main TypeScript declarations
 │   ├── vite/
@@ -862,7 +862,11 @@ The package supports both ESM and CommonJS with complete TypeScript declarations
 
 ## Version History
 
-### v1.1.1 (Current)
+### v1.1.2 (Current)
+
+- ✅ Sky dome sun disc follows the light, and image-based ambient light is rebuilt from the sky (no more black shadow sides)
+
+### v1.1.1
 
 - ✅ Sky dome sun disc follows the light (solar, explicit or HDR-inferred position)
 

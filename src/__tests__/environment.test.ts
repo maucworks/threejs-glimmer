@@ -60,7 +60,9 @@ vi.mock('three/examples/jsm/environments/RoomEnvironment.js', () => ({
 vi.mock('../utils/log', () => ({
   log: {
     info: vi.fn(),
+    warn: vi.fn(),
     error: vi.fn(),
+    debug: vi.fn(),
   },
 }))
 
