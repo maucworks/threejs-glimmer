@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - 'package.json'
+  workflow_dispatch:
 
 jobs:
   check:
@@ -95,7 +96,8 @@ jobs:
           name: dist
           path: dist/
 
+      # Trusted Publishing via OIDC: no NODE_AUTH_TOKEN needed.
+      # npm exchanges the GitHub OIDC token automatically.
+      # Requires a trusted publisher configured on npmjs for this repo + environment.
       - name: Publish to npm
         run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
