@@ -11,5 +11,11 @@ export { SectionBox, PlaneHandle } from './section'
 export type { SectionBoxBounds, SectionCapOptions, Segment } from './section'
 export { OutlineMesh, OutlineMaterial } from './outline'
 export { SectionBoxGizmo, SectionBoxManager, MoveGizmo, RotateGizmo } from './gizmos'
-export type { SettingsType, ModelSettingsType, EnvironmentType, SunSettingsType } from './settings/schema'
+export type {
+  SettingsType,
+  ModelSettingsType,
+  EnvironmentType,
+  SunSettingsType,
+  SolarSettingsType,
+} from './settings/schema'
 export type { StoryType, StorySlideType, AnnotationType, TransitionType } from './story/schema'

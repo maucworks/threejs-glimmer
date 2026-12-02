@@ -12,6 +12,7 @@ A lightweight, interactive 3D model viewer for web applications with full TypeSc
 ✅ **Interactive Controls** - Built-in orbit controls and model framing
 ✅ **Story Mode** - Create guided 3D presentations with slides and annotations
 ✅ **Section Box** - Interactive architectural section cutting with 6-axis clipping planes and filled caps
+✅ **Solar Sun** - Algorithmic sun position from latitude, longitude and time (SunCalc) with elevation-based light
 ✅ **Outlines** - Angle-threshold edge outlines with clipping support for technical visualization
 ✅ **Transform Gizmos** - Move, rotate, and section-box gizmos for interactive editing
 ✅ **Edge Rendering** - Conditional and threshold edge detection for technical visualization
@@ -520,6 +521,48 @@ See `examples/story-demo.html` for a complete working example with:
 story_manager.dispose()
 ```
 
+## Solar Sun: Algorithmic Daylight
+
+Instead of an HDR environment map, drive the sun from real-world coordinates. Give latitude, longitude and a timestamp — Glimmer computes the true solar position (via SunCalc) and derives light direction, intensity and color from the solar altitude. Light dims and warms toward sunrise/sunset and switches off at night.
+
+```typescript
+const glimmer = new Glimmer(container, {
+  environment: {
+    type: 'sky',
+    sun: {
+      color: 0xffffff, // midday reference color
+      intensity: 2.2, // midday reference intensity
+      solar: {
+        latitude: 52.09,
+        longitude: 4.31,
+        datetime: '2026-06-21T13:00:00Z', // UTC unless an offset is included
+      },
+    },
+  },
+  models: [{ url: '/zwaluw_smooth.glb' }],
+})
+
+await glimmer.initialize()
+
+// Scrub through the day: the sun follows automatically
+glimmer.settings.update({
+  environment: {
+    type: 'sky',
+    sun: {
+      color: 0xffffff,
+      intensity: 2.2,
+      solar: { latitude: 52.09, longitude: 4.31, datetime: '2026-06-21T18:30:00Z' },
+    },
+  },
+})
+```
+
+Notes:
+
+- `solar` overrides both the static `position` and any HDR-based sun inference.
+- Computed values are never written back to settings, so repeated updates can't drift.
+- Helpers `solar_position()` and `solar_light()` are exported for custom use.
+
 ## Configuration for Common Scenarios
 
 ### E-commerce Product Display
@@ -804,7 +847,7 @@ Access-Control-Allow-Methods: GET
 ## Package Structure
 
 ```
-@maucwerk/glimmer@1.0.15
+@maucwerk/glimmer@1.1.0
 ├── dist/
 │   ├── index.d.ts          # Main TypeScript declarations
 │   ├── vite/
@@ -819,7 +862,12 @@ The package supports both ESM and CommonJS with complete TypeScript declarations
 
 ## Version History
 
-### v1.0.15 (Current)
+### v1.1.0 (Current)
+
+- ✅ **Solar sun** - True sun position from latitude/longitude/datetime via SunCalc; intensity dims and color warms toward the horizon, off at night
+- ✅ Sun keeps its configured position when no HDR environment is loaded
+
+### v1.0.15
 
 - ✅ Sun keeps its configured position when no HDR environment is loaded (no more reset to straight above)
 

@@ -117,6 +117,23 @@
         background: rgba(102, 126, 234, 0.35);
       }
 
+      .toolbar .time {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        color: #ffffff;
+        border-radius: 10px;
+        padding: 9px 14px;
+        font-size: 14px;
+      }
+
+      .toolbar input[type='range'] {
+        width: 160px;
+        accent-color: #667eea;
+      }
+
       .hint {
         text-align: center;
         color: #777777;
@@ -210,8 +227,15 @@
 
     <div class="toolbar">
       <button id="orbit-toggle" type="button">⏸ Pause orbit</button>
+      <label class="time"
+        >🕐 <input id="time-slider" type="range" min="0" max="24" step="0.25" value="13" />
+        <span id="time-label">13:00</span></label
+      >
     </div>
-    <p class="hint">Drag to rotate &middot; Scroll to zoom &middot; Right-drag to pan</p>
+    <p class="hint">
+      Drag to rotate &middot; Scroll to zoom &middot; Right-drag to pan &middot; Slider scrubs the sun through June 21
+      (52.09&deg;N, 4.31&deg;E)
+    </p>
 
     <div class="features">
       <div class="card">

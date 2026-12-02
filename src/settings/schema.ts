@@ -1,11 +1,25 @@
 import { z } from 'zod'
 
 // Define the Zod schema for settings
+export const SolarSettingsSchema = z.object({
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+  /** ISO 8601 instant (interpreted as UTC when no offset is present). */
+  datetime: z.string().refine((s) => !Number.isNaN(Date.parse(s)), { message: 'Invalid ISO datetime' }),
+})
+export type SolarSettingsType = z.infer<typeof SolarSettingsSchema>
+
 export const SunSettingsSchema = z.object({
   color: z.number().default(0xff0000),
   intensity: z.number().default(1),
   position: z.tuple([z.number(), z.number(), z.number()]).default([10, 10, 10]),
   shadow: z.boolean().default(true),
+  /**
+   * Algorithmic sun: overrides position (and any env-map inference) with the
+   * true solar position for the given location and moment. Intensity and
+   * color are treated as midday references and dim/warm toward the horizon.
+   */
+  solar: SolarSettingsSchema.optional(),
 })
 export type SunSettingsType = z.infer<typeof SunSettingsSchema> // Infer the correct type from the schema
 

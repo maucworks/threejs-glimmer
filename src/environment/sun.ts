@@ -5,6 +5,7 @@ import { get_max_dim } from '../utils'
 import { SunSettingsType } from '../settings/schema'
 import { Environment } from './environment'
 import { ModelManager } from '../model'
+import { solar_position, solar_light } from './solar'
 import { log } from '../utils/log'
 import {
   SHADOW_BASE_RESOLUTION,
@@ -63,7 +64,11 @@ export class Sun {
     }
     // In the Sun constructor or ModelManager event:
     this.model_manager.ready.then(() => {
-      if (this.sun_settings) {
+      if (!this.sun_settings) return
+      // Algorithmic sun wins over everything: location + time fully
+      // determine position, intensity and color (without touching settings).
+      const overrides = this.apply_solar()
+      if (!overrides) {
         // Only infer from the env map when one is actually loaded.
         // Without a texture there is nothing to infer from, so keep the
         // configured position instead of resetting it to straight above.
@@ -72,8 +77,8 @@ export class Sun {
           log.debug('Inferred Sun position from env map:', pos)
           this.sun_settings.position = [pos.x, pos.y, pos.z]
         }
-        this.sun_create() // Or, just sun_fit_shadow() if sun is already created
       }
+      this.sun_create(overrides ?? undefined) // Or, just sun_fit_shadow() if sun is already created
     })
   }
 
@@ -134,7 +139,38 @@ export class Sun {
     }
   }
 
-  sun_create(): void {
+  /**
+   * Resolve the algorithmic sun: true solar position for the configured
+   * location and moment, with elevation-based intensity and color.
+   * Computed fresh on every update — never written back to settings,
+   * so repeated updates cannot drift.
+   */
+  private resolve_solar(): { position: [number, number, number]; intensity: number; color: number } {
+    const solar = this.sun_settings!.solar!
+    const pos = solar_position(solar.latitude, solar.longitude, new Date(solar.datetime))
+    const light = solar_light(pos.altitude_deg, this.sun_settings!.intensity, this.sun_settings!.color)
+    const dir = pos.direction.multiplyScalar(100)
+    let hex = 0x000000
+    if (light.intensity > 0) {
+      hex = Number(`0x${light.color.getHexString()}`)
+    }
+    log.debug(
+      `Solar sun: lat ${solar.latitude}, lon ${solar.longitude}, alt ${pos.altitude_deg.toFixed(1)}°, az ${pos.azimuth_deg.toFixed(1)}°`
+    )
+    return { position: [dir.x, dir.y, dir.z], intensity: light.intensity, color: hex }
+  }
+
+  private apply_solar(): { position: [number, number, number]; intensity: number; color: number } | undefined {
+    if (!this.sun_settings?.solar) return undefined
+    try {
+      return this.resolve_solar()
+    } catch (error) {
+      log.warn('Failed to resolve solar sun, falling back to configured values:', error)
+      return undefined
+    }
+  }
+
+  sun_create(overrides?: { position?: [number, number, number]; intensity?: number; color?: number }): void {
     if (!this.sun_settings) return
 
     // Remove the existing sun from the scene (if it exists)
@@ -144,15 +180,15 @@ export class Sun {
       this.sun = null
     }
     // Create a new sun (DirectionalLight)
-    const color = this.sun_settings.color
-    const intensity = this.sun_settings.intensity
+    const color = overrides?.color ?? this.sun_settings.color
+    const intensity = overrides?.intensity ?? this.sun_settings.intensity
     this.sun = new THREE.DirectionalLight(color, intensity)
     if (this.sun_settings.shadow) {
       this.viewer.renderer.shadowMap.enabled = true
       this.sun.castShadow = true
       this.sun_fit_shadow()
     }
-    this.sun.position.set(this.sun_settings.position[0], this.sun_settings.position[1], this.sun_settings.position[2])
+    this.sun.position.set(...(overrides?.position ?? this.sun_settings.position))
     // Add the new sun to the scene
     this.scene.add(this.sun)
   }

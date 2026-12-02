@@ -3,14 +3,34 @@ import { Glimmer } from '../src/index.ts'
 const container = document.getElementById('viewer')!
 const status = document.getElementById('status')!
 const orbit_toggle = document.getElementById('orbit-toggle') as HTMLButtonElement
+const time_slider = document.getElementById('time-slider') as HTMLInputElement
+const time_label = document.getElementById('time-label')!
 const base = import.meta.env.BASE_URL
 
+// Demo site coordinates (Streepland area) — replace with the real location.
+const LAT = 52.09
+const LON = 4.31
+const DATE = '2026-06-21'
+
 let auto_orbit = true
+
+function sun_for_hour(hour: number) {
+  const h = Math.floor(hour)
+  const m = Math.round((hour - h) * 60)
+  const hh = String(h).padStart(2, '0')
+  const mm = String(m).padStart(2, '0')
+  time_label.textContent = `${hh}:${mm}`
+  return {
+    color: 0xffffff,
+    intensity: 2.2,
+    solar: { latitude: LAT, longitude: LON, datetime: `${DATE}T${hh}:${mm}:00Z` },
+  }
+}
 
 const glimmer = new Glimmer(container, {
   environment: {
     type: 'sky',
-    sun: { color: 0xffffff, intensity: 1.8, position: [60, 100, 40] },
+    sun: sun_for_hour(Number(time_slider.value)),
   },
   models: [
     {
@@ -78,6 +98,15 @@ orbit_toggle.addEventListener('click', () => {
   auto_orbit = !auto_orbit
   glimmer.viewer.set_auto_orbit(auto_orbit)
   orbit_toggle.textContent = auto_orbit ? '⏸ Pause orbit' : '▶ Resume orbit'
+})
+
+time_slider.addEventListener('input', () => {
+  glimmer.settings.update({
+    environment: {
+      type: 'sky',
+      sun: sun_for_hour(Number(time_slider.value)),
+    },
+  })
 })
 
 window.addEventListener('beforeunload', () => {

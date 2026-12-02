@@ -1,6 +1,6 @@
 {
   "name": "@maucwerk/glimmer",
-  "version": "1.0.15",
+  "version": "1.1.0",
   "description": "A lightweight, interactive 3D model viewer for web applications built with Three.js",
   "main": "dist/vite/glimmer.umd.js",
   "module": "dist/vite/glimmer.mjs",
@@ -48,6 +48,7 @@
     "@types/dompurify": "^3.0.5",
     "dompurify": "^3.3.0",
     "earcut": "^3.2.4",
+    "suncalc": "^2.1.4",
     "three": "^0.175.0",
     "uuid": "^11.1.0",
     "zod": "^3.24.3"
