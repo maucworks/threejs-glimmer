@@ -1,5 +1,7 @@
 # Glimmer 3D Viewer
 
+> **Live demo:** https://maucworks.github.io/threejs-glimmer/
+
 A lightweight, interactive 3D model viewer for web applications with full TypeScript support. Drop it into any HTML element and display interactive 3D models with professional lighting and controls.
 
 ## Features

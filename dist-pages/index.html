@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Glimmer 3D Viewer — Interactive Demo</title>
+  <meta name="description" content="Glimmer is a lightweight, interactive 3D model viewer for web applications. Try the live demo.">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+      background: #141414;
+      color: #ffffff;
+      min-height: 100vh;
+    }
+
+    header {
+      text-align: center;
+      padding: 48px 20px 24px;
+    }
+
+    h1 {
+      font-size: 44px;
+      font-weight: 700;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 12px;
+    }
+
+    .subtitle { color: #aaaaaa; font-size: 17px; }
+
+    .badges { margin-top: 14px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+
+    .badge {
+      font-size: 12px; padding: 4px 12px; border-radius: 12px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #cccccc;
+    }
+
+    .viewer-wrap {
+      max-width: 1100px;
+      margin: 12px auto 0;
+      padding: 0 20px;
+      position: relative;
+    }
+
+    #viewer {
+      width: 100%;
+      height: 62vh;
+      min-height: 420px;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #1e1e1e;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+    }
+
+    #status {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #aaaaaa;
+      font-size: 15px;
+      pointer-events: none;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar button {
+      background: rgba(102, 126, 234, 0.15);
+      border: 1px solid rgba(102, 126, 234, 0.5);
+      color: #ffffff;
+      border-radius: 10px;
+      padding: 9px 18px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .toolbar button:hover { background: rgba(102, 126, 234, 0.35); }
+
+    .hint { text-align: center; color: #777777; font-size: 13px; margin-top: 10px; }
+
+    .features {
+      max-width: 1100px;
+      margin: 36px auto 0;
+      padding: 0 20px 20px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      padding: 22px;
+    }
+
+    .card h3 { font-size: 17px; margin-bottom: 8px; }
+    .card p { font-size: 14px; color: #aaaaaa; line-height: 1.55; }
+    .card code { color: #8f9ff0; font-size: 13px; }
+
+    .install {
+      max-width: 1100px;
+      margin: 8px auto 0;
+      padding: 0 20px 30px;
+      text-align: center;
+    }
+
+    .install pre {
+      display: inline-block;
+      background: #0d0d0d;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      padding: 14px 28px;
+      font-size: 15px;
+      color: #7ee787;
+      margin-top: 10px;
+    }
+
+    .install a { color: #8f9ff0; }
+
+    footer {
+      text-align: center;
+      color: #666666;
+      font-size: 13px;
+      padding: 24px 20px 40px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    footer a { color: #8f9ff0; text-decoration: none; }
+  </style>
+  <script type="module" crossorigin src="/threejs-glimmer/assets/index-BEyg9aPY.js"></script>
+</head>
+<body>
+  <header>
+    <h1>✨ Glimmer 3D Viewer</h1>
+    <p class="subtitle">A lightweight, interactive 3D model viewer — drag to orbit, scroll to zoom.</p>
+    <div class="badges">
+      <span class="badge">TypeScript</span>
+      <span class="badge">ESM + UMD</span>
+      <span class="badge">Story mode</span>
+      <span class="badge">Section box</span>
+      <span class="badge">Gizmos</span>
+    </div>
+  </header>
+
+  <div class="viewer-wrap">
+    <div id="viewer"></div>
+    <div id="status">Loading 3D model…</div>
+  </div>
+
+  <div class="toolbar">
+    <button id="orbit-toggle" type="button">⏸ Pause orbit</button>
+  </div>
+  <p class="hint">Drag to rotate &middot; Scroll to zoom &middot; Right-drag to pan</p>
+
+  <div class="features">
+    <div class="card">
+      <h3>📖 Story mode</h3>
+      <p>Guided 3D presentations with slides, camera transitions and 2D/3D annotations. <code>StoryManager</code> included.</p>
+    </div>
+    <div class="card">
+      <h3>✂️ Section box</h3>
+      <p>Live GPU clipping planes with filled section caps and draggable faces for architectural cutting.</p>
+    </div>
+    <div class="card">
+      <h3>🎮 Gizmos</h3>
+      <p>Move, rotate and section-box gizmos plus angle-threshold outlines with clipping support.</p>
+    </div>
+  </div>
+
+  <div class="install">
+    <p>Install from npm:</p>
+    <pre>npm install @maucwerk/glimmer</pre>
+    <p style="margin-top: 12px; font-size: 14px; color: #aaaaaa;">
+      <a href="https://github.com/maucworks/threejs-glimmer">GitHub</a>
+      &middot;
+      <a href="https://www.npmjs.com/package/@maucwerk/glimmer">npm</a>
+    </p>
+  </div>
+
+  <footer>Built with Glimmer 3D Engine &middot; Model: zwaluw (swallow)</footer>
+
+</body>
+</html>
