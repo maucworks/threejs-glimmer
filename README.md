@@ -802,7 +802,7 @@ Access-Control-Allow-Methods: GET
 ## Package Structure
 
 ```
-@maucwerk/glimmer@1.0.13
+@maucwerk/glimmer@1.0.14
 ├── dist/
 │   ├── index.d.ts          # Main TypeScript declarations
 │   ├── vite/
@@ -817,7 +817,11 @@ The package supports both ESM and CommonJS with complete TypeScript declarations
 
 ## Version History
 
-### v1.0.13 (Current)
+### v1.0.14 (Current)
+
+- ✅ First release validated through GitHub OIDC trusted publishing (no tokens)
+
+### v1.0.13
 
 - ✅ **Renamed to `@maucwerk/glimmer`** - new npm scope under the maucwerk org
 - ✅ Clipping-plane section box, outlines, gizmos (see v1.0.12)

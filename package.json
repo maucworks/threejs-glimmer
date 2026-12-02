@@ -1,6 +1,6 @@
 {
   "name": "@maucwerk/glimmer",
-  "version": "1.0.13",
+  "version": "1.0.14",
   "description": "A lightweight, interactive 3D model viewer for web applications built with Three.js",
   "main": "dist/vite/glimmer.umd.js",
   "module": "dist/vite/glimmer.mjs",
