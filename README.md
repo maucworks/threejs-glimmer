@@ -804,7 +804,7 @@ Access-Control-Allow-Methods: GET
 ## Package Structure
 
 ```
-@maucwerk/glimmer@1.0.14
+@maucwerk/glimmer@1.0.15
 ├── dist/
 │   ├── index.d.ts          # Main TypeScript declarations
 │   ├── vite/
@@ -819,7 +819,11 @@ The package supports both ESM and CommonJS with complete TypeScript declarations
 
 ## Version History
 
-### v1.0.14 (Current)
+### v1.0.15 (Current)
+
+- ✅ Sun keeps its configured position when no HDR environment is loaded (no more reset to straight above)
+
+### v1.0.14
 
 - ✅ First release validated through GitHub OIDC trusted publishing (no tokens)
 

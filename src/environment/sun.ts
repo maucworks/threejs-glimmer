@@ -40,10 +40,13 @@ export class Sun {
       const texture = (event as CustomEvent).detail.texture
       this.environment!.texture = texture
       if (this.sun && this.sun_settings) {
+        // Only re-infer when the loaded texture carries usable pixel data.
         const pos = this._infer_sun_position_from_env_map()
-        log.debug('Texture loaded event call; inferred Sun position from env map:', pos)
-        this.sun_settings.position = [pos.x, pos.y, pos.z]
-        this.update()
+        if (pos) {
+          log.debug('Texture loaded event call; inferred Sun position from env map:', pos)
+          this.sun_settings.position = [pos.x, pos.y, pos.z]
+          this.update()
+        }
       }
     })
     this.update()
@@ -61,9 +64,14 @@ export class Sun {
     // In the Sun constructor or ModelManager event:
     this.model_manager.ready.then(() => {
       if (this.sun_settings) {
+        // Only infer from the env map when one is actually loaded.
+        // Without a texture there is nothing to infer from, so keep the
+        // configured position instead of resetting it to straight above.
         const pos = this._infer_sun_position_from_env_map()
-        log.debug('Inferred Sun position from env map:', pos)
-        this.sun_settings.position = [pos.x, pos.y, pos.z]
+        if (pos) {
+          log.debug('Inferred Sun position from env map:', pos)
+          this.sun_settings.position = [pos.x, pos.y, pos.z]
+        }
         this.sun_create() // Or, just sun_fit_shadow() if sun is already created
       }
     })
@@ -149,7 +157,7 @@ export class Sun {
     this.scene.add(this.sun)
   }
 
-  private _infer_sun_position_from_env_map(): THREE.Vector3 {
+  private _infer_sun_position_from_env_map(): THREE.Vector3 | null {
     // const texture = this.env_map as THREE.Texture;
     // console.log("texture:", texture);
     // if (!texture || !texture.image || !texture.image.data) {
@@ -158,16 +166,17 @@ export class Sun {
     // }
     if (!this.environment) {
       log.warn('No environment map available.')
-      return new THREE.Vector3(0, 1, 0).normalize() // Default fallback direction
+      return null
     }
-    if (!this.environment.texture || !this.environment.texture.image) {
+    const env_texture = this.environment.texture as THREE.Texture | null
+    const env_image = env_texture?.image as { width?: number; height?: number; data?: ArrayLike<number> } | undefined
+    if (!env_image || !env_image.width || !env_image.height || !env_image.data) {
       log.warn('No environment map texture found.')
-      return new THREE.Vector3(0, 1, 0).normalize() // Default fallback direction
+      return null
     }
-    const texture = this.environment.texture as THREE.Texture
-    const width = texture.image.width
-    const height = texture.image.height
-    const data = texture.image.data // Float32Array with RGBE format
+    const width = env_image.width
+    const height = env_image.height
+    const data = env_image.data // Float32Array with RGBE format
     let maxLuminance = 0
     const brightestPixels: { x: number; y: number }[] = []
     // Iterate through all pixels to find the brightest ones
