@@ -338,6 +338,7 @@ export class Sun {
       }
       this.viewer.register_animation_callback(this.csm_callback)
       this.csm_key = key
+      this.watch_model_loads()
     } else {
       this.csm.lightDirection.copy(travel)
       this.csm.lightIntensity = effective.intensity
@@ -346,6 +347,45 @@ export class Sun {
         light.intensity = effective.intensity
       })
     }
+    this.setup_csm_materials()
+  }
+
+  /**
+   * CSM only affects materials explicitly registered via setupMaterial.
+   * Walk the scene and register every lit built-in material (re-run when
+   * models load later). Custom ShaderMaterials are left alone.
+   */
+  private setup_csm_materials(): void {
+    if (!this.csm || !this.csm_key) return
+    this.scene.traverse((obj) => {
+      const mesh = obj as THREE.Mesh
+      if (!mesh.isMesh) return
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
+      for (const mat of mats) {
+        if (!mat) continue
+        const m = mat as THREE.Material
+        const is_lit =
+          (m as THREE.MeshStandardMaterial).isMeshStandardMaterial ||
+          (m as THREE.MeshLambertMaterial).isMeshLambertMaterial ||
+          (m as THREE.MeshPhongMaterial).isMeshPhongMaterial
+        if (!is_lit) continue
+        if ((m.userData as any).csm_setup_key === this.csm_key) continue
+        this.csm!.setupMaterial(m)
+        ;(m.userData as any).csm_setup_key = this.csm_key
+        m.needsUpdate = true
+      }
+    })
+  }
+
+  private models_watched = false
+
+  /** Register materials of models that load after the CSM rig was created. */
+  private watch_model_loads(): void {
+    if (this.models_watched) return
+    this.models_watched = true
+    this.model_manager.addEventListener('loaded', () => {
+      this.setup_csm_materials()
+    })
   }
 
   private teardown_csm(): void {
