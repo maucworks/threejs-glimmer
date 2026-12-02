@@ -178,9 +178,12 @@ export class Environment extends EventTarget {
       probe_scene.add(probe)
       if (!this.sky_pmrem) this.sky_pmrem = new THREE.PMREMGenerator(this.renderer)
       const rt = this.sky_pmrem.fromScene(probe_scene, 0, 0.1, 500)
-      if (this.sky_env_rt) this.sky_env_rt.dispose()
+      if (this.sky_env_rt) safe_dispose(this.sky_env_rt)
       this.sky_env_rt = rt
       this.scene.environment = rt.texture
+      // The sky IBL is only meant as fill next to the directional sun.
+      // At full strength it doubles the midday light and blows out the scene.
+      this.scene.environmentIntensity = 0.4
 
       probe_scene.remove(probe)
       probe.geometry.dispose()
@@ -197,6 +200,7 @@ export class Environment extends EventTarget {
     const env_map = pmremGenerator.fromScene(environment).texture
     this.scene.background = env_map
     this.scene.environment = env_map
+    this.scene.environmentIntensity = 1
   }
 
   set_color_environment(color: number = 0xffffff): void {
@@ -217,6 +221,7 @@ export class Environment extends EventTarget {
             const env_map = pmremGenerator.fromEquirectangular(texture).texture
             this.scene.background = env_map
             this.scene.environment = env_map
+            this.scene.environmentIntensity = 1
             texture.dispose()
             pmremGenerator.dispose()
 

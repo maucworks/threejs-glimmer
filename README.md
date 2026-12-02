@@ -847,7 +847,7 @@ Access-Control-Allow-Methods: GET
 ## Package Structure
 
 ```
-@maucwerk/glimmer@1.1.2
+@maucwerk/glimmer@1.1.3
 ├── dist/
 │   ├── index.d.ts          # Main TypeScript declarations
 │   ├── vite/
@@ -862,7 +862,11 @@ The package supports both ESM and CommonJS with complete TypeScript declarations
 
 ## Version History
 
-### v1.1.2 (Current)
+### v1.1.3 (Current)
+
+- ✅ Sky ambient dimmed to fill level (0.4) — no more blown-out midday; HDR/room keep full strength
+
+### v1.1.2
 
 - ✅ Sky dome sun disc follows the light, and image-based ambient light is rebuilt from the sky (no more black shadow sides)
 
