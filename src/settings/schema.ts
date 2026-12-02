@@ -17,7 +17,7 @@ export const ShadowCsmSettingsSchema = z.object({
   /** Farthest distance covered by the cascades, in world units (meters). */
   max_far: z.number().min(0).default(0),
   /** Shadow bias for the cascade lights. */
-  shadow_bias: z.number().default(0.002),
+  shadow_bias: z.number().default(0.01),
   /**
    * Shadow normal bias in world units. Pushes the shadow lookup along the
    * surface normal; the main cure for acne/moiré on large flat surfaces.

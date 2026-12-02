@@ -868,7 +868,7 @@ Access-Control-Allow-Methods: GET
 ## Package Structure
 
 ```
-@maucwerk/glimmer@1.2.7
+@maucwerk/glimmer@1.2.8
 ├── dist/
 │   ├── index.d.ts          # Main TypeScript declarations
 │   ├── vite/
@@ -883,7 +883,11 @@ The package supports both ESM and CommonJS with complete TypeScript declarations
 
 ## Version History
 
-### v1.2.7 (Current)
+### v1.2.8 (Current)
+
+- ✅ Shadow bias default 0.01 — negligible at architectural meter scale, kills the striping
+
+### v1.2.7
 
 - ✅ Higher shadow bias (0.002) against stripe artefacts; normal bias stays conservative for thin geometry
 
