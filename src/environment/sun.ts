@@ -321,6 +321,7 @@ export class Sun {
       // CSM renders real shadow maps: the renderer must have them enabled.
       // (The classic sun path does this in sun_create, which CSM skips.)
       this.viewer.renderer.shadowMap.enabled = true
+      this.viewer.renderer.shadowMap.type = THREE.PCFSoftShadowMap
       this.csm = new CSM({
         camera: this.viewer.camera,
         parent: this.scene,
