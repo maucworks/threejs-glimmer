@@ -332,6 +332,8 @@ export class Sun {
         lightDirection: travel.clone(),
         lightIntensity: effective.intensity,
       })
+      // Blend cascade boundaries so no hard transition lines stay visible.
+      this.csm.fade = true
       this.csm.lights.forEach((light) => {
         light.color.set(effective.color)
         light.intensity = effective.intensity
