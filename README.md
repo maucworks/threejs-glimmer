@@ -865,7 +865,7 @@ Access-Control-Allow-Methods: GET
 ## Package Structure
 
 ```
-@maucwerk/glimmer@1.2.1
+@maucwerk/glimmer@1.2.2
 ├── dist/
 │   ├── index.d.ts          # Main TypeScript declarations
 │   ├── vite/
@@ -880,7 +880,11 @@ The package supports both ESM and CommonJS with complete TypeScript declarations
 
 ## Version History
 
-### v1.2.1 (Current)
+### v1.2.2 (Current)
+
+- ✅ CSM actually renders: shadow maps enabled, materials registered, bias controls; bird edges tuned for readability
+
+### v1.2.1
 
 - ✅ CSM fix: materials are registered with the cascade rig (setupMaterial), so shadows actually render
 

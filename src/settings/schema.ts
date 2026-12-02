@@ -17,7 +17,12 @@ export const ShadowCsmSettingsSchema = z.object({
   /** Farthest distance covered by the cascades, in world units. */
   max_far: z.number().default(2000),
   /** Shadow bias for the cascade lights. */
-  shadow_bias: z.number().default(0.000001),
+  shadow_bias: z.number().default(0.0002),
+  /**
+   * Shadow normal bias in world units. Pushes the shadow lookup along the
+   * surface normal; the main cure for acne/moiré on large flat surfaces.
+   */
+  shadow_normal_bias: z.number().default(0.1),
 })
 export type ShadowCsmSettingsType = z.infer<typeof ShadowCsmSettingsSchema>
 

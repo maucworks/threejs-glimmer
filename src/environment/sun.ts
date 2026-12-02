@@ -318,6 +318,9 @@ export class Sun {
 
     if (!this.csm || this.csm_key !== key) {
       this.teardown_csm()
+      // CSM renders real shadow maps: the renderer must have them enabled.
+      // (The classic sun path does this in sun_create, which CSM skips.)
+      this.viewer.renderer.shadowMap.enabled = true
       this.csm = new CSM({
         camera: this.viewer.camera,
         parent: this.scene,
@@ -332,6 +335,7 @@ export class Sun {
       this.csm.lights.forEach((light) => {
         light.color.set(effective.color)
         light.intensity = effective.intensity
+        light.shadow.normalBias = csm_settings.shadow_normal_bias
       })
       this.csm_callback = () => {
         this.csm?.update()
@@ -345,6 +349,7 @@ export class Sun {
       this.csm.lights.forEach((light) => {
         light.color.set(effective.color)
         light.intensity = effective.intensity
+        light.shadow.normalBias = csm_settings.shadow_normal_bias
       })
     }
     this.setup_csm_materials()

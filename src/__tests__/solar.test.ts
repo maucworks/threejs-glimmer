@@ -79,6 +79,7 @@ describe('SunSettingsSchema csm block', () => {
     expect(parsed.csm!.cascades).toBe(3)
     expect(parsed.csm!.shadow_map_size).toBe(2048)
     expect(parsed.csm!.max_far).toBe(2000)
+    expect(parsed.csm!.shadow_normal_bias).toBe(0.1)
   })
 
   it('should reject out-of-range cascade counts', () => {

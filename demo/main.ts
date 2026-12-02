@@ -15,7 +15,7 @@ const DATE = '2026-06-21'
 let auto_orbit = true
 
 // Cascaded shadow maps: crisp shadows on the large site (one map per cascade).
-const CSM = { cascades: 3, shadow_map_size: 2048, max_far: 2000 }
+const CSM = { cascades: 3, shadow_map_size: 2048, max_far: 600 }
 
 function sun_for_hour(hour: number) {
   const h = Math.floor(hour)
@@ -39,7 +39,7 @@ const glimmer = new Glimmer(container, {
     {
       url: `${base}assets/models/zwaluw_smooth.glb`,
       shadow: true,
-      conditional_edges: { color: 0x000000, line_width: 2, threshold_angle: 2 },
+      conditional_edges: { color: 0x000000, line_width: 1, threshold_angle: 30 },
       frame_object: { fit_offset: 1.5, height_offset: 10 },
     },
     {
