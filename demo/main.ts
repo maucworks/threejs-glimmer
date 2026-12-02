@@ -47,10 +47,28 @@ glimmer.addEventListener('error', () => {
 async function start(): Promise<void> {
   try {
     await glimmer.initialize()
+    hide_duplicates()
     status.remove()
     glimmer.viewer.set_auto_orbit(auto_orbit)
   } catch {
     status.textContent = 'Could not load the 3D model. Check your connection and reload.'
+  }
+}
+
+/**
+ * zwaluw_site.glb contains static copies of the windmill and the person
+ * at the same coordinates as windmolen.glb and ppl.glb. Hide the static
+ * copies so each object renders exactly once (animated where applicable).
+ */
+function hide_duplicates(): void {
+  const hidden: Record<string, string[]> = {
+    'zwaluw_site.glb': ['vestas_V90', 'vestas_V90-wieken', 'P_Tereza_001'],
+  }
+  for (const [file, names] of Object.entries(hidden)) {
+    const model = glimmer.model_manager.models.get(`${base}assets/models/${file}`)
+    model?.group.traverse((o) => {
+      if (names.includes(o.name)) o.visible = false
+    })
   }
 }
 
