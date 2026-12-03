@@ -914,7 +914,7 @@ Access-Control-Allow-Methods: GET
 ## Package Structure
 
 ```
-@maucwerk/glimmer@1.3.0
+@maucwerk/glimmer@1.3.1
 ├── dist/
 │   ├── index.d.ts          # Main TypeScript declarations
 │   ├── vite/
@@ -929,7 +929,11 @@ The package supports both ESM and CommonJS with complete TypeScript declarations
 
 ## Version History
 
-### v1.3.0 (Current)
+### v1.3.1 (Current)
+
+- ✅ Shadow rig anchored to the scene (target on model center, light pulled past scene extent) - no more vanishing shadows on off-center scenes
+
+### v1.3.0
 
 - ✅ **Frozen shadow maps** (`sun.shadow_frozen`) - render once, reuse until sun/models change
 - ✅ **Shadow algorithms** (`sun.shadow_type`: basic/pcf/pcfsoft/vsm)

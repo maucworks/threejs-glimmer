@@ -127,6 +127,33 @@ export class Sun {
     }
   }
 
+  /**
+   * Bounds of the shadow-casting models. The classic shadow rig is fitted to
+   * these in meters: target on the scene center, light pulled back far enough
+   * that no geometry sits behind the shadow camera (which would silently lose
+   * its shadows when the sun swings around an off-center scene).
+   */
+  private shadow_scene_bounds(): { center: THREE.Vector3; max_dim: number } {
+    const box = new THREE.Box3()
+    let found = false
+    if (this.model_manager) {
+      for (const m of this.model_manager.models.values()) {
+        if (m.settings.shadow && m.group) {
+          box.expandByObject(m.group)
+          found = true
+        }
+      }
+    }
+    if (!found || box.isEmpty()) {
+      return { center: new THREE.Vector3(), max_dim: 100 }
+    }
+    const size = box.getSize(new THREE.Vector3())
+    return {
+      center: box.getCenter(new THREE.Vector3()),
+      max_dim: Math.max(size.x, size.y, size.z, 1),
+    }
+  }
+
   sun_fit_shadow(): void {
     const fit_object = new THREE.Object3D()
     if (!this.model_manager) {
@@ -213,6 +240,7 @@ export class Sun {
     // Remove the existing sun from the scene (if it exists)
     if (this.sun) {
       this.scene.remove(this.sun)
+      if (this.sun.target) this.scene.remove(this.sun.target)
       this.sun.dispose()
       this.sun = null
     }
@@ -220,13 +248,26 @@ export class Sun {
     const color = overrides?.color ?? this.sun_settings.color
     const intensity = overrides?.intensity ?? this.sun_settings.intensity
     this.sun = new THREE.DirectionalLight(color, intensity)
+    const configured = new THREE.Vector3(...(overrides?.position ?? this.sun_settings.position))
+    const direction = configured.clone().normalize()
     if (this.sun_settings.shadow) {
       this.viewer.renderer.shadowMap.enabled = true
       this.viewer.renderer.shadowMap.type = THREE.PCFSoftShadowMap
       this.sun.castShadow = true
       this.sun_fit_shadow()
+      // Anchor the shadow rig to the scene: target on the scene center and
+      // the light pulled back past the scene extent, so no geometry sits
+      // behind the shadow camera (which would silently lose its shadows).
+      const { center, max_dim } = this.shadow_scene_bounds()
+      const distance = Math.max(configured.length(), max_dim)
+      this.sun.target.position.copy(center)
+      this.scene.add(this.sun.target)
+      this.sun.position.copy(center).addScaledVector(direction, distance)
+      this.sun.shadow.camera.far = distance + max_dim
+      this.sun.shadow.camera.updateProjectionMatrix()
+    } else {
+      this.sun.position.copy(configured)
     }
-    this.sun.position.set(...(overrides?.position ?? this.sun_settings.position))
     // Add the new sun to the scene
     this.scene.add(this.sun)
   }
@@ -357,6 +398,7 @@ export class Sun {
   private remove_classic_sun(): void {
     if (this.sun) {
       this.scene.remove(this.sun)
+      if (this.sun.target) this.scene.remove(this.sun.target)
       this.sun.dispose?.()
       this.sun = null
     }

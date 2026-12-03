@@ -3,7 +3,10 @@ import * as THREE from 'three'
 import { Sun } from '../environment/sun'
 import { Settings } from '../settings'
 
-function make_sun(sun_settings: Record<string, unknown>) {
+function make_sun(
+  sun_settings: Record<string, unknown>,
+  model_entries: Array<[string, { settings: { shadow: boolean }; group: THREE.Group }]> = []
+) {
   Settings.reset()
   const settings = Settings.use({
     environment: { type: 'sky', sun: sun_settings } as never,
@@ -17,7 +20,7 @@ function make_sun(sun_settings: Record<string, unknown>) {
   const listeners: Record<string, Array<(...args: unknown[]) => void>> = {}
   const model_manager = {
     ready: Promise.resolve(),
-    models: new Map(),
+    models: new Map(model_entries),
     addEventListener: vi.fn((type: string, fn: (...args: unknown[]) => void) => {
       listeners[type] = [...(listeners[type] ?? []), fn]
     }),
@@ -88,5 +91,47 @@ describe('Sun shadow configuration', () => {
       for (const fn of listeners[type] ?? []) fn()
     }
     expect(viewer.renderer.shadowMap.needsUpdate).toBe(true)
+  })
+
+  it('should keep an explicit position when no models are loaded', async () => {
+    const { sun } = make_sun({ shadow: true, position: [60, 100, 40] })
+    await flush()
+    expect(sun.sun!.position.toArray().map((v) => Math.round(v * 10) / 10)).toEqual([60, 100, 40])
+    expect(sun.sun!.target.position.toArray()).toEqual([0, 0, 0])
+  })
+
+  it('should anchor the shadow rig to an off-center scene', async () => {
+    const group = new THREE.Group()
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(100, 100, 100))
+    mesh.position.set(500, 0, 0)
+    group.add(mesh)
+    group.updateMatrixWorld(true)
+    const { sun, viewer } = make_sun({ shadow: true, position: [10, 10, 10] }, [
+      ['model', { settings: { shadow: true }, group }],
+    ])
+    await flush()
+    // target on the scene center, light pulled back past the scene extent
+    expect(sun.sun!.target.position.toArray().map((v) => Math.round(v))).toEqual([500, 0, 0])
+    expect(viewer.scene.add).toHaveBeenCalledWith(sun.sun!.target)
+    const to_light = sun.sun!.position.clone().sub(sun.sun!.target.position)
+    expect(to_light.length()).toBeGreaterThanOrEqual(100)
+    // light direction preserved
+    const dir = to_light.normalize()
+    expect(dir.toArray().map((v) => Math.round(v * 100) / 100)).toEqual([0.58, 0.58, 0.58])
+    // shadow camera reaches from the light past the whole scene
+    expect(sun.sun!.shadow.camera.far).toBeGreaterThanOrEqual(to_light.length() + 100)
+  })
+
+  it('should ignore models without shadows when fitting', async () => {
+    const group = new THREE.Group()
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(10, 10, 10))
+    mesh.position.set(500, 0, 0)
+    group.add(mesh)
+    group.updateMatrixWorld(true)
+    const { sun } = make_sun({ shadow: true, position: [60, 100, 40] }, [
+      ['model', { settings: { shadow: false }, group }],
+    ])
+    await flush()
+    expect(sun.sun!.target.position.toArray()).toEqual([0, 0, 0])
   })
 })
