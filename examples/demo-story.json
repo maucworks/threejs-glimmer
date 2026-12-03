@@ -25,7 +25,7 @@
       "annotations": [
         {
           "type": "2d",
-          "position": [0, 0, 0],
+          "position": [50, 15, 0],
           "content": "<h2>Architecture Walkthrough</h2><p>Use arrow keys or navigation buttons to explore the design</p>"
         }
       ]

@@ -790,3 +790,162 @@ describe('StoryManager', () => {
     })
   })
 })
+
+describe('StoryManager sun transitions', () => {
+  let raf: ReturnType<typeof import('./raf_stub').install_raf_stub>
+  let solar_container: HTMLElement
+  let solar_glimmer: Glimmer
+  let update_spy: ReturnType<typeof vi.spyOn>
+
+  const solar_slide = (
+    id: string,
+    position: [number, number, number],
+    datetime: string
+  ): StoryType['slides'][number] => ({
+    id,
+    title: id,
+    settings: {
+      environment: {
+        type: 'sky',
+        transparent: false,
+        sun: {
+          color: 16777215,
+          intensity: 1.5,
+          position: [60, 100, 40] as [number, number, number],
+          shadow: false,
+          solar: { latitude: 52.09, longitude: 4.31, datetime },
+        },
+      },
+      models: [],
+    },
+    camera: { position, target: [0, 0, 0] as [number, number, number] },
+  })
+
+  const solar_story = (): StoryType => ({
+    version: '1.0.0',
+    title: 'Solar Story',
+    transition: { duration: 1000, easing: 'linear' },
+    slides: [
+      solar_slide('morning', [0, 5, 10], '2026-06-21T12:00:00Z'),
+      solar_slide('afternoon', [10, 5, 0], '2026-06-21T14:00:00Z'),
+    ],
+  })
+
+  const last_solar_datetime = (): string | undefined => {
+    const calls = update_spy.mock.calls
+    if (calls.length === 0) return undefined
+    const last = calls[calls.length - 1][0] as { environment?: { sun?: { solar?: { datetime?: string } } } }
+    return last.environment?.sun?.solar?.datetime
+  }
+
+  beforeEach(async () => {
+    const { install_raf_stub } = await import('./raf_stub')
+    raf = install_raf_stub()
+    ;(await import('../settings')).Settings['instance' as any] = undefined
+    solar_container = create_mock_container()
+    solar_glimmer = new Glimmer(solar_container, {})
+    await solar_glimmer.initialize()
+    update_spy = vi.spyOn(solar_glimmer.settings, 'update')
+  })
+
+  afterEach(async () => {
+    update_spy.mockRestore()
+    const { uninstall_raf_stub } = await import('./raf_stub')
+    uninstall_raf_stub()
+    solar_glimmer?.dispose()
+    solar_container?.remove()
+  })
+
+  it('should tween solar datetime between slides', () => {
+    const sm = new StoryManager(solar_glimmer, solar_story())
+    sm.goto(1)
+
+    raf.step(1000)
+    raf.step(1500)
+    expect(last_solar_datetime()).toBe('2026-06-21T13:00:00.000Z')
+
+    raf.step(2000)
+    raf.step(2100)
+    expect(last_solar_datetime()).toBe('2026-06-21T14:00:00.000Z')
+    sm.dispose()
+  })
+
+  it('should not tween when slides lack solar datetimes', () => {
+    const sm = new StoryManager(solar_glimmer, create_test_story())
+    const calls_before = update_spy.mock.calls.length
+    sm.goto(1)
+    raf.step(1000)
+    raf.step(2000)
+    // Only the single synchronous settings update from goto, no tween frames
+    expect(update_spy.mock.calls.length).toBe(calls_before + 1)
+    sm.dispose()
+  })
+
+  it('should abort the sun tween when navigating again', () => {
+    const sm = new StoryManager(solar_glimmer, solar_story())
+    sm.goto(1)
+    raf.step(1000)
+    raf.step(1500)
+
+    sm.goto(0)
+    raf.step(1500)
+    raf.step(2600)
+    expect(last_solar_datetime()).toBe('2026-06-21T12:00:00.000Z')
+    sm.dispose()
+  })
+
+  it('should stop sun updates after dispose', () => {
+    const sm = new StoryManager(solar_glimmer, solar_story())
+    sm.goto(1)
+    raf.step(1000)
+    raf.step(1300)
+    sm.dispose()
+    const calls_at_dispose = update_spy.mock.calls.length
+    raf.step(2000)
+    raf.step(3000)
+    expect(update_spy.mock.calls.length).toBe(calls_at_dispose)
+  })
+})
+
+describe('StoryManager keyboard navigation', () => {
+  let keyboard_container: HTMLElement
+  let keyboard_glimmer: Glimmer
+  let keyboard_story: StoryManager
+
+  beforeEach(async () => {
+    ;(await import('../settings')).Settings['instance' as any] = undefined
+    keyboard_container = create_mock_container()
+    keyboard_glimmer = new Glimmer(keyboard_container, {})
+    await keyboard_glimmer.initialize()
+    keyboard_story = new StoryManager(keyboard_glimmer, create_test_story())
+  })
+
+  afterEach(() => {
+    keyboard_story?.dispose()
+    keyboard_glimmer?.dispose()
+    keyboard_container?.remove()
+  })
+
+  it('should navigate with arrow keys after register_keyboard', () => {
+    keyboard_story.register_keyboard()
+    expect(keyboard_story.current_slide_index).toBe(0)
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }))
+    expect(keyboard_story.current_slide_index).toBe(1)
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }))
+    expect(keyboard_story.current_slide_index).toBe(0)
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+    expect(keyboard_story.current_slide_index).toBe(0)
+  })
+
+  it('should support custom key bindings', () => {
+    keyboard_story.register_keyboard({ forward: ['n'], backward: ['p'], home: ['h'] })
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'n' }))
+    expect(keyboard_story.current_slide_index).toBe(1)
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'h' }))
+    expect(keyboard_story.current_slide_index).toBe(0)
+  })
+})

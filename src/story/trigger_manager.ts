@@ -7,6 +7,7 @@ import { log } from '../utils/log'
 export class TriggerManager {
   private triggers: Map<string, Set<HTMLElement | string>> = new Map()
   private handlers: Map<HTMLElement | string, () => void> = new Map()
+  private key_handlers: Map<string, Array<(event: Event) => void>> = new Map()
 
   /**
    * Register a trigger with a handler
@@ -30,6 +31,38 @@ export class TriggerManager {
     this._bind(trigger, handler)
 
     log.info(`Registered ${type} trigger:`, trigger)
+  }
+
+  /**
+   * Register a keyboard shortcut: fires the handler on window keydown when
+   * event.key matches (e.g. 'ArrowRight', ' ', 'Home'). Unlike string
+   * triggers (custom window events), this wires real keyboard input.
+   * @param key - The event.key value to listen for
+   * @param handler - Handler function to execute
+   */
+  public register_key(key: string, handler: () => void): void {
+    const key_handler = (event: Event): void => {
+      if ((event as KeyboardEvent).key === key) {
+        handler()
+      }
+    }
+    window.addEventListener('keydown', key_handler)
+    this.key_handlers.set(key, [...(this.key_handlers.get(key) ?? []), key_handler])
+
+    log.info(`Registered key trigger: ${key}`)
+  }
+
+  /**
+   * Unregister keyboard shortcuts for a key
+   * @param key - The event.key value to stop listening for
+   */
+  public unregister_key(key: string): void {
+    const handlers = this.key_handlers.get(key)
+    if (!handlers) return
+    for (const handler of handlers) {
+      window.removeEventListener('keydown', handler)
+    }
+    this.key_handlers.delete(key)
   }
 
   /**
@@ -77,6 +110,9 @@ export class TriggerManager {
   public dispose(): void {
     for (const [trigger, handler] of this.handlers.entries()) {
       this._unbind(trigger, handler)
+    }
+    for (const key of [...this.key_handlers.keys()]) {
+      this.unregister_key(key)
     }
 
     this.handlers.clear()

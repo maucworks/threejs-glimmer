@@ -38,6 +38,16 @@ export const SectionBoxBoundsSchema = z.object({
 export type SectionBoxBoundsType = z.infer<typeof SectionBoxBoundsSchema>
 
 /**
+ * Schema for transition configuration
+ */
+export const TransitionSchema = z.object({
+  duration: z.number().min(0, 'Transition duration must be >= 0').default(1000), // milliseconds, 0 = instant cut
+  easing: z.string().default('linear'), // 'linear' | 'ease-in' | 'ease-out' | 'ease-in-out' (unknown falls back to linear)
+})
+
+export type TransitionType = z.infer<typeof TransitionSchema>
+
+/**
  * Schema for a single slide in the story
  */
 export const StorySlideSchema = z.object({
@@ -57,22 +67,15 @@ export const StorySlideSchema = z.object({
   // Optional annotations
   annotations: z.array(AnnotationSchema).optional(),
 
+  // Optional per-slide transition (overrides the story default)
+  transition: TransitionSchema.optional(),
+
   // Optional section box
   section_box: SectionBoxBoundsSchema.optional(),
   section_box_enabled: z.boolean().optional().default(false),
 })
 
 export type StorySlideType = z.infer<typeof StorySlideSchema>
-
-/**
- * Schema for transition configuration (for future use)
- */
-export const TransitionSchema = z.object({
-  duration: z.number().default(1000), // milliseconds
-  easing: z.string().default('linear'), // 'linear' | 'ease-in-out' etc.
-})
-
-export type TransitionType = z.infer<typeof TransitionSchema>
 
 /**
  * Schema for the complete story

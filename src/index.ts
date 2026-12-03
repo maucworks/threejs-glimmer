@@ -23,4 +23,4 @@ export type {
   GtaoSettingsType,
   PostProcessingType,
 } from './settings/schema'
-export type { StoryType, StorySlideType, AnnotationType, TransitionType } from './story/schema'
+export type { StoryType, StorySlideType, AnnotationType, TransitionType, SectionBoxBoundsType } from './story/schema'

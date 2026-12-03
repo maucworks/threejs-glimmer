@@ -377,10 +377,10 @@ story_manager.register_forward('#next-button')
 story_manager.register_backward('#prev-button')
 story_manager.register_home('#home-button')
 
-// Or use keyboard shortcuts
-story_manager.register_forward('ArrowRight')
-story_manager.register_backward('ArrowLeft')
-story_manager.register_home('Home')
+// Or use keyboard shortcuts (arrow keys by default, customizable)
+story_manager.register_keyboard()
+// Custom keys:
+story_manager.register_keyboard({ forward: ['ArrowRight', ' '], backward: ['ArrowLeft'], home: ['Home'] })
 ```
 
 ### Navigation Methods
@@ -397,13 +397,52 @@ const current = story_manager.current_slide // Index of current slide
 const total = story_manager.total_slides // Total number of slides
 ```
 
-### Story Events
+### Animated Transitions
 
-Listen for slide changes to update your UI:
+Slides cut instantly by default. Set a `transition` (per slide, or story-wide
+default) for eased camera flights — the sun travels along when both slides
+carry a solar datetime:
 
 ```typescript
-window.addEventListener('storySlideChange', (event) => {
-  const { current_slide, total_slides, slide } = event.detail
+const story = {
+  title: 'Walkthrough',
+  transition: { duration: 1500, easing: 'ease-in-out' },
+  slides: [
+    {
+      id: 'morning',
+      camera: { position: [50, 30, 50], target: [0, 0, 0] },
+      settings: {
+        environment: {
+          type: 'sky',
+          sun: { solar: { latitude: 52.09, longitude: 4.31, datetime: '2026-06-21T09:00:00Z' } },
+        },
+      },
+    },
+    {
+      id: 'evening',
+      camera: { position: [20, 5, 0], target: [0, 3, 0] },
+      settings: {
+        environment: {
+          type: 'sky',
+          sun: { solar: { latitude: 52.09, longitude: 4.31, datetime: '2026-06-21T18:00:00Z' } },
+        },
+      },
+    },
+  ],
+}
+```
+
+Easings: `linear`, `ease-in`, `ease-out`, `ease-in-out` (unknown names fall
+back to linear). Navigating mid-flight aborts the running transition;
+`transitionend` reports `{ slide, cancelled }`.
+
+### Story Events
+
+Listen for slide changes to update your UI (events fire on the StoryManager itself):
+
+```typescript
+story_manager.addEventListener('slidechange', (event) => {
+  const { current_slide, total_slides, slide } = (event as CustomEvent).detail
 
   // Update UI
   document.getElementById('title').textContent = slide.title
@@ -922,7 +961,7 @@ Access-Control-Allow-Methods: GET
 ## Package Structure
 
 ```
-@maucwerk/glimmer@1.4.2
+@maucwerk/glimmer@1.5.0
 ├── dist/
 │   ├── index.d.ts          # Main TypeScript declarations
 │   ├── vite/
@@ -937,7 +976,14 @@ The package supports both ESM and CommonJS with complete TypeScript declarations
 
 ## Version History
 
-### v1.4.2 (Current)
+### v1.5.0 (Current)
+
+- ✅ **Animated story transitions** - eased camera flights (per-slide or story default) with abort-on-navigate
+- ✅ **Solar time scrubbing** - the sun travels with the camera when slides carry solar datetimes
+- ✅ **Keyboard navigation** (`register_keyboard`) - real arrow-key support for stories
+- ✅ Fixed stale README event example + demo keyboard wiring
+
+### v1.4.2
 
 - ✅ Composer render target is multisampled (4x MSAA like direct rendering) - no more aliased bright fringes in post modes
 

@@ -1,6 +1,7 @@
 export { StoryManager } from './story_manager'
-export type { StoryType, StorySlideType, AnnotationType, TransitionType } from './schema'
+export type { StoryType, StorySlideType, AnnotationType, TransitionType, SectionBoxBoundsType } from './schema'
 export { StorySchema, StorySlideSchema, AnnotationSchema, TransitionSchema } from './schema'
+export { start_tween, resolve_easing, type TweenHandle, type EasingName } from './tween'
 export { AnchorMarker, AnchorMarkerState } from './anchor_marker'
 export { AnchorMarkerManager } from './anchor_marker_manager'
 export type { AnchorData } from './anchor_marker_manager'

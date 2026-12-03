@@ -1,5 +1,13 @@
 import type { Glimmer } from '../glimmer'
-import { StorySchema, StorySlideSchema, type StoryType, type StorySlideType, type AnnotationType } from './schema'
+import {
+  StorySchema,
+  StorySlideSchema,
+  type StoryType,
+  type StorySlideType,
+  type AnnotationType,
+  type TransitionType,
+} from './schema'
+import { start_tween, type TweenHandle } from './tween'
 import { log } from '../utils/log'
 import { GlimmerError, ERROR_CODES } from '../utils/error'
 import { Annotation2DRenderer } from './annotation_2d_renderer'
@@ -28,6 +36,7 @@ export class StoryManager extends EventTarget {
   private trigger_manager: TriggerManager
   private transition_manager: SlideTransitionManager
   private section_box_manager: SectionBoxManager
+  private sun_tween: TweenHandle | null = null
 
   /**
    * Create a new StoryManager instance
@@ -128,13 +137,19 @@ export class StoryManager extends EventTarget {
 
     log.info(`Navigating to slide ${index}: ${slide.title || slide.id}`)
 
+    // Capture the current solar time BEFORE applying slide settings,
+    // so the sun can tween from here to the slide's datetime.
+    const sun_from = this.glimmer.settings.get('environment').sun?.solar?.datetime
+
     // Update Glimmer settings (triggers reactive updates in Environment, ModelManager, etc.)
     if (slide.settings) {
       this.glimmer.settings.update(slide.settings)
     }
 
-    // Transition to slide (camera + annotations)
-    this.transition_manager.transition_to_slide(slide)
+    // Transition to slide (camera + annotations), animated when configured
+    const transition = slide.transition ?? this.story.transition
+    this.transition_manager.transition_to_slide(slide, transition)
+    this._tween_sun_to_slide(slide, transition, sun_from)
 
     // Handle section box
     this._apply_section_box(slide)
@@ -177,6 +192,17 @@ export class StoryManager extends EventTarget {
    */
   public register_home(trigger: HTMLElement | string): void {
     this.trigger_manager.register('home', trigger, () => this.home())
+  }
+
+  /**
+   * Register keyboard shortcuts for navigation. Defaults to arrow keys.
+   * @param shortcuts - Key lists per direction (matched against event.key)
+   */
+  public register_keyboard(shortcuts: { forward?: string[]; backward?: string[]; home?: string[] } = {}): void {
+    const { forward = ['ArrowRight'], backward = ['ArrowLeft'], home = ['Home'] } = shortcuts
+    for (const key of forward) this.trigger_manager.register_key(key, () => this.next())
+    for (const key of backward) this.trigger_manager.register_key(key, () => this.prev())
+    for (const key of home) this.trigger_manager.register_key(key, () => this.home())
   }
 
   /**
@@ -501,7 +527,7 @@ export class StoryManager extends EventTarget {
   public enter_section_box_edit_mode(): void {
     const models = Array.from(this.glimmer.model_manager.models.values())
     const model = models[0]
-    
+
     if (!model) {
       throw new GlimmerError(
         'No model loaded. Cannot enter section box edit mode.',
@@ -520,7 +546,7 @@ export class StoryManager extends EventTarget {
   public exit_section_box_edit_mode(): void {
     // Finalize editing and get bounds
     const bounds = this.section_box_manager.finalize()
-    
+
     if (!bounds) {
       log.warn('Section box edit mode not active')
       return
@@ -566,6 +592,11 @@ export class StoryManager extends EventTarget {
     // Stop orbit animation (if running)
     this.glimmer.viewer.stop_camera_orbit_animation()
 
+    // Cancel in-flight animations
+    this.sun_tween?.cancel()
+    this.sun_tween = null
+    this.transition_manager.cancel_transition()
+
     // Dispose trigger manager
     this.trigger_manager.dispose()
 
@@ -576,6 +607,56 @@ export class StoryManager extends EventTarget {
 
     // Dispose section box manager
     this.section_box_manager.dispose()
+  }
+
+  /**
+   * Tween the solar time toward the slide's datetime over the transition
+   * duration, so the sun travels with the camera. Only runs when both the
+   * current and the target slide carry a valid solar datetime.
+   */
+  private _tween_sun_to_slide(
+    slide: StorySlideType,
+    transition: TransitionType | undefined,
+    from_iso: string | undefined
+  ): void {
+    this.sun_tween?.cancel()
+    this.sun_tween = null
+
+    const duration = Math.max(0, transition?.duration ?? 0)
+    if (duration <= 0) return
+
+    const target_dt = slide.settings.environment?.sun?.solar?.datetime
+    if (!from_iso || !target_dt) return
+
+    const from_ms = Date.parse(from_iso)
+    const to_ms = Date.parse(target_dt)
+    if (Number.isNaN(from_ms) || Number.isNaN(to_ms) || from_ms === to_ms) return
+
+    // Base config comes from the just-applied slide settings; only the
+    // datetime travels from the previous slide's value to the target.
+    const environment = this.glimmer.settings.get('environment')
+    const sun_now = environment.sun
+    if (!sun_now?.solar) return
+    const solar_now = sun_now.solar
+    const env_type = environment.type
+
+    this.sun_tween = start_tween({
+      duration_ms: duration,
+      easing: transition?.easing,
+      on_update: (eased) => {
+        const iso = new Date(from_ms + (to_ms - from_ms) * eased).toISOString()
+        this.glimmer.settings.update({
+          environment: {
+            type: env_type,
+            transparent: environment.transparent,
+            sun: { ...sun_now, solar: { ...solar_now, datetime: iso } },
+          },
+        })
+      },
+      on_done: () => {
+        this.sun_tween = null
+      },
+    })
   }
 
   /**
@@ -592,7 +673,7 @@ export class StoryManager extends EventTarget {
 
     const models = Array.from(this.glimmer.model_manager.models.values())
     const model = models[0]
-    
+
     if (!model) {
       log.warn('No model loaded for section box')
       return

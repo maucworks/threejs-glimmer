@@ -1,416 +1,413 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Glimmer StoryManager - Demo</title>
-  <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Glimmer StoryManager - Demo</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
 
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      overflow: hidden;
-      background: #1a1a1a;
-      color: #fff;
-    }
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        overflow: hidden;
+        background: #1a1a1a;
+        color: #fff;
+      }
 
-    /* 3D Viewer Container */
-    #viewer-container {
-      width: 100vw;
-      height: 100vh;
-      position: relative;
-    }
+      /* 3D Viewer Container */
+      #viewer-container {
+        width: 100vw;
+        height: 100vh;
+        position: relative;
+      }
 
-    /* UI Overlay Layer */
-    .ui-overlay {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 1000;
-    }
+      /* UI Overlay Layer */
+      .ui-overlay {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 1000;
+      }
 
-    .ui-overlay > * {
-      pointer-events: auto;
-    }
+      .ui-overlay > * {
+        pointer-events: auto;
+      }
 
-    /* Slide Information Panel */
-    .slide-info {
-      position: absolute;
-      top: 24px;
-      left: 24px;
-      background: rgba(0, 0, 0, 0.85);
-      padding: 20px 24px;
-      border-radius: 12px;
-      backdrop-filter: blur(16px);
-      max-width: 320px;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-    }
+      /* Slide Information Panel */
+      .slide-info {
+        position: absolute;
+        top: 24px;
+        left: 24px;
+        background: rgba(0, 0, 0, 0.85);
+        padding: 20px 24px;
+        border-radius: 12px;
+        backdrop-filter: blur(16px);
+        max-width: 320px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+      }
 
-    .slide-info h2 {
-      font-size: 18px;
-      font-weight: 600;
-      margin-bottom: 8px;
-      color: #5b9eff;
-      letter-spacing: -0.02em;
-    }
+      .slide-info h2 {
+        font-size: 18px;
+        font-weight: 600;
+        margin-bottom: 8px;
+        color: #5b9eff;
+        letter-spacing: -0.02em;
+      }
 
-    .slide-info p {
-      font-size: 14px;
-      line-height: 1.5;
-      color: rgba(255, 255, 255, 0.75);
-      font-weight: 400;
-    }
+      .slide-info p {
+        font-size: 14px;
+        line-height: 1.5;
+        color: rgba(255, 255, 255, 0.75);
+        font-weight: 400;
+      }
 
-    /* Slide Counter */
-    .slide-counter {
-      position: absolute;
-      top: 24px;
-      right: 24px;
-      background: rgba(0, 0, 0, 0.85);
-      padding: 12px 18px;
-      border-radius: 8px;
-      backdrop-filter: blur(16px);
-      font-size: 13px;
-      font-weight: 500;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      font-variant-numeric: tabular-nums;
-    }
+      /* Slide Counter */
+      .slide-counter {
+        position: absolute;
+        top: 24px;
+        right: 24px;
+        background: rgba(0, 0, 0, 0.85);
+        padding: 12px 18px;
+        border-radius: 8px;
+        backdrop-filter: blur(16px);
+        font-size: 13px;
+        font-weight: 500;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        font-variant-numeric: tabular-nums;
+      }
 
-    /* Navigation Controls */
-    .nav-controls {
-      position: absolute;
-      bottom: 32px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(0, 0, 0, 0.85);
-      padding: 16px 20px;
-      border-radius: 12px;
-      backdrop-filter: blur(16px);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      align-items: center;
-    }
+      /* Navigation Controls */
+      .nav-controls {
+        position: absolute;
+        bottom: 32px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(0, 0, 0, 0.85);
+        padding: 16px 20px;
+        border-radius: 12px;
+        backdrop-filter: blur(16px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        align-items: center;
+      }
 
-    .nav-buttons {
-      display: flex;
-      gap: 8px;
-    }
+      .nav-buttons {
+        display: flex;
+        gap: 8px;
+      }
 
-    .nav-controls button {
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      color: #fff;
-      padding: 10px 18px;
-      border-radius: 6px;
-      cursor: pointer;
-      font-size: 13px;
-      font-weight: 500;
-      transition: all 0.15s ease;
-      white-space: nowrap;
-    }
+      .nav-controls button {
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        color: #fff;
+        padding: 10px 18px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 500;
+        transition: all 0.15s ease;
+        white-space: nowrap;
+      }
 
-    .nav-controls button:hover:not(:disabled) {
-      background: rgba(255, 255, 255, 0.15);
-      border-color: rgba(255, 255, 255, 0.3);
-      transform: translateY(-1px);
-    }
+      .nav-controls button:hover:not(:disabled) {
+        background: rgba(255, 255, 255, 0.15);
+        border-color: rgba(255, 255, 255, 0.3);
+        transform: translateY(-1px);
+      }
 
-    .nav-controls button:active:not(:disabled) {
-      transform: translateY(0);
-    }
+      .nav-controls button:active:not(:disabled) {
+        transform: translateY(0);
+      }
 
-    .nav-controls button:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-    }
+      .nav-controls button:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
 
-    /* Keyboard Shortcuts Hint */
-    .keyboard-hint {
-      font-size: 11px;
-      color: rgba(255, 255, 255, 0.45);
-      text-align: center;
-      letter-spacing: 0.02em;
-    }
+      /* Keyboard Shortcuts Hint */
+      .keyboard-hint {
+        font-size: 11px;
+        color: rgba(255, 255, 255, 0.45);
+        text-align: center;
+        letter-spacing: 0.02em;
+      }
 
-    .keyboard-hint kbd {
-      background: rgba(255, 255, 255, 0.12);
-      padding: 2px 6px;
-      border-radius: 4px;
-      font-family: 'SF Mono', 'Monaco', 'Courier New', monospace;
-      font-size: 10px;
-      font-weight: 500;
-      margin: 0 1px;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-    }
+      .keyboard-hint kbd {
+        background: rgba(255, 255, 255, 0.12);
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-family: 'SF Mono', 'Monaco', 'Courier New', monospace;
+        font-size: 10px;
+        font-weight: 500;
+        margin: 0 1px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+      }
 
-    /* Loading State */
-    .loading {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      font-size: 16px;
-      color: #5b9eff;
-      font-weight: 500;
-    }
+      /* Loading State */
+      .loading {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 16px;
+        color: #5b9eff;
+        font-weight: 500;
+      }
 
-    /* Story Annotations (rendered by StoryManager) */
-    .glimmer-annotation-2d {
-      background: rgba(0, 0, 0, 0.9);
-      padding: 16px 20px;
-      border-radius: 10px;
-      backdrop-filter: blur(16px);
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      max-width: 360px;
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
-    }
+      /* Story Annotations (rendered by StoryManager) */
+      .glimmer-annotation-2d {
+        background: rgba(0, 0, 0, 0.9);
+        padding: 16px 20px;
+        border-radius: 10px;
+        backdrop-filter: blur(16px);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        max-width: 360px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+      }
 
-    .glimmer-annotation-2d h2 {
-      color: #5b9eff;
-      font-size: 20px;
-      font-weight: 600;
-      margin-bottom: 8px;
-      letter-spacing: -0.02em;
-    }
+      .glimmer-annotation-2d h2 {
+        color: #5b9eff;
+        font-size: 20px;
+        font-weight: 600;
+        margin-bottom: 8px;
+        letter-spacing: -0.02em;
+      }
 
-    .glimmer-annotation-2d p {
-      color: rgba(255, 255, 255, 0.9);
-      line-height: 1.6;
-      font-size: 14px;
-    }
+      .glimmer-annotation-2d p {
+        color: rgba(255, 255, 255, 0.9);
+        line-height: 1.6;
+        font-size: 14px;
+      }
 
-    .glimmer-annotation-2d strong {
-      color: #fff;
-      font-weight: 600;
-    }
-  </style>
-</head>
-<body>
-  <!-- 3D Viewer Container -->
-  <div id="viewer-container">
-    <div class="loading">Loading StoryManager...</div>
-  </div>
-
-  <!-- UI Overlay -->
-  <div class="ui-overlay">
-    <!-- Slide Info Panel -->
-    <div class="slide-info">
-      <h2 id="slide-title">Loading...</h2>
-      <p id="slide-description">Initializing viewer...</p>
+      .glimmer-annotation-2d strong {
+        color: #fff;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- 3D Viewer Container -->
+    <div id="viewer-container">
+      <div class="loading">Loading StoryManager...</div>
     </div>
 
-    <!-- Slide Counter -->
-    <div class="slide-counter">
-      <span id="current-slide">0</span> / <span id="total-slides">0</span>
-    </div>
-
-    <!-- Navigation Controls -->
-    <div class="nav-controls">
-      <div class="nav-buttons">
-        <button id="btn-home" title="Jump to first slide">⌂ Home</button>
-        <button id="btn-prev" title="Previous slide">← Previous</button>
-        <button id="btn-next" title="Next slide">Next →</button>
+    <!-- UI Overlay -->
+    <div class="ui-overlay">
+      <!-- Slide Info Panel -->
+      <div class="slide-info">
+        <h2 id="slide-title">Loading...</h2>
+        <p id="slide-description">Initializing viewer...</p>
       </div>
-      <div class="keyboard-hint">
-        <kbd>←</kbd> <kbd>→</kbd> Navigate &nbsp;•&nbsp; <kbd>Home</kbd> First slide
+
+      <!-- Slide Counter -->
+      <div class="slide-counter"><span id="current-slide">0</span> / <span id="total-slides">0</span></div>
+
+      <!-- Navigation Controls -->
+      <div class="nav-controls">
+        <div class="nav-buttons">
+          <button id="btn-home" title="Jump to first slide">⌂ Home</button>
+          <button id="btn-prev" title="Previous slide">← Previous</button>
+          <button id="btn-next" title="Next slide">Next →</button>
+        </div>
+        <div class="keyboard-hint"><kbd>←</kbd> <kbd>→</kbd> Navigate &nbsp;•&nbsp; <kbd>Home</kbd> First slide</div>
       </div>
     </div>
-  </div>
 
-  <script type="module">
-    import { Glimmer } from '../src/glimmer.ts'
-    import { StoryManager } from '../src/story/story_manager.ts'
+    <script type="module">
+      import { Glimmer } from '../src/glimmer.ts'
+      import { StoryManager } from '../src/story/story_manager.ts'
 
-    let glimmer, story_manager
+      let glimmer, story_manager
 
-    async function init() {
-      try {
-        const container = document.getElementById('viewer-container')
-        
-        // Initialize Glimmer with a 3D model
-        glimmer = new Glimmer(container, {
-          environment: { 
-            type: 'sky',
-            transparent: false 
-          },
-          models: [{
-            url: '/public/assets/models/low-poly-tree.glb',
-            shadow: false
-          }]
-        })
+      async function init() {
+        try {
+          const container = document.getElementById('viewer-container')
 
-        await glimmer.initialize()
-
-        // Create story with multiple viewpoints
-        const story = {
-          title: "3D Scene Walkthrough",
-          description: "Explore different perspectives of the 3D scene",
-          slides: [
-            {
-              id: "welcome",
-              title: "Welcome View",
-              description: "Overview of the entire scene from a distance",
-              camera: {
-                position: [5, 3, 5],
-                target: [0, 0, 0]
-              },
-              settings: {
-                environment: {
-                  type: 'sky',
-                  transparent: false
-                }
-              },
-              annotations: [
-                {
-                  type: '2d',
-                  position: [50, 15, 0],
-                  content: '<h2>Welcome!</h2><p>Navigate through different viewpoints using the controls below or arrow keys</p>'
-                }
-              ]
+          // Initialize Glimmer with a 3D model
+          glimmer = new Glimmer(container, {
+            environment: {
+              type: 'sky',
+              transparent: false,
             },
-            {
-              id: "side-view",
-              title: "Side Perspective",
-              description: "Viewing from the side with adjusted lighting",
-              camera: {
-                position: [8, 2, 0],
-                target: [0, 1, 0]
+            models: [
+              {
+                url: '/public/assets/models/low-poly-tree.glb',
+                shadow: false,
               },
-              settings: {
-                environment: {
-                  type: 'sky',
-                  transparent: false,
-                  sun: {
-                    position: [10, 10, 5],
-                    intensity: 1.5,
-                    color: 16777215,
-                    shadow: false
-                  }
-                }
+            ],
+          })
+
+          await glimmer.initialize()
+
+          // Create story with multiple viewpoints
+          const story = {
+            title: '3D Scene Walkthrough',
+            description: 'Explore different perspectives of the 3D scene',
+            slides: [
+              {
+                id: 'welcome',
+                title: 'Welcome View',
+                description: 'Overview of the entire scene from a distance',
+                camera: {
+                  position: [5, 3, 5],
+                  target: [0, 0, 0],
+                },
+                settings: {
+                  environment: {
+                    type: 'sky',
+                    transparent: false,
+                  },
+                },
+                annotations: [
+                  {
+                    type: '2d',
+                    position: [50, 15, 0],
+                    content:
+                      '<h2>Welcome!</h2><p>Navigate through different viewpoints using the controls below or arrow keys</p>',
+                  },
+                ],
               },
-              annotations: [
-                {
-                  type: '2d',
-                  position: [70, 75, 0],
-                  content: '<p><strong>Side View</strong><br/>Notice the different lighting and angle</p>'
-                }
-              ]
-            },
-            {
-              id: "top-view",
-              title: "Bird's Eye View",
-              description: "Looking down from directly above",
-              camera: {
-                position: [0, 10, 0],
-                target: [0, 0, 0]
+              {
+                id: 'side-view',
+                title: 'Side Perspective',
+                description: 'Viewing from the side with adjusted lighting',
+                camera: {
+                  position: [8, 2, 0],
+                  target: [0, 1, 0],
+                },
+                settings: {
+                  environment: {
+                    type: 'sky',
+                    transparent: false,
+                    sun: {
+                      position: [10, 10, 5],
+                      intensity: 1.5,
+                      color: 16777215,
+                      shadow: false,
+                    },
+                  },
+                },
+                annotations: [
+                  {
+                    type: '2d',
+                    position: [70, 75, 0],
+                    content: '<p><strong>Side View</strong><br/>Notice the different lighting and angle</p>',
+                  },
+                ],
               },
-              settings: {
-                environment: {
-                  type: 'room',
-                  transparent: false
-                }
+              {
+                id: 'top-view',
+                title: "Bird's Eye View",
+                description: 'Looking down from directly above',
+                camera: {
+                  position: [0, 10, 0],
+                  target: [0, 0, 0],
+                },
+                settings: {
+                  environment: {
+                    type: 'room',
+                    transparent: false,
+                  },
+                },
+                annotations: [
+                  {
+                    type: '2d',
+                    position: [25, 25, 0],
+                    content:
+                      '<p><strong>Top-Down View</strong><br/>Complete overview from above with indoor lighting</p>',
+                  },
+                ],
               },
-              annotations: [
-                {
-                  type: '2d',
-                  position: [25, 25, 0],
-                  content: '<p><strong>Top-Down View</strong><br/>Complete overview from above with indoor lighting</p>'
-                }
-              ]
-            },
-            {
-              id: "close-up",
-              title: "Close-Up Detail",
-              description: "Zoomed in for detailed inspection",
-              camera: {
-                position: [2, 1.5, 2],
-                target: [0, 1, 0]
+              {
+                id: 'close-up',
+                title: 'Close-Up Detail',
+                description: 'Zoomed in for detailed inspection',
+                camera: {
+                  position: [2, 1.5, 2],
+                  target: [0, 1, 0],
+                },
+                settings: {
+                  environment: {
+                    type: 'sky',
+                    transparent: false,
+                    sun: {
+                      position: [5, 8, 5],
+                      intensity: 1.2,
+                      color: 16777215,
+                      shadow: false,
+                    },
+                  },
+                },
+                annotations: [
+                  {
+                    type: '2d',
+                    position: [80, 60, 0],
+                    content: '<p><strong>Close-Up</strong><br/>Detailed view with optimized lighting</p>',
+                  },
+                ],
               },
-              settings: {
-                environment: {
-                  type: 'sky',
-                  transparent: false,
-                  sun: {
-                    position: [5, 8, 5],
-                    intensity: 1.2,
-                    color: 16777215,
-                    shadow: false
-                  }
-                }
-              },
-              annotations: [
-                {
-                  type: '2d',
-                  position: [80, 60, 0],
-                  content: '<p><strong>Close-Up</strong><br/>Detailed view with optimized lighting</p>'
-                }
-              ]
-            }
-          ]
-        }
+            ],
+          }
 
-        // Initialize StoryManager
-        story_manager = new StoryManager(glimmer, story)
+          // Initialize StoryManager
+          story_manager = new StoryManager(glimmer, story)
 
-        // Register navigation controls
-        const btnNext = document.getElementById('btn-next')
-        const btnPrev = document.getElementById('btn-prev')
-        const btnHome = document.getElementById('btn-home')
-        
-        console.log('Buttons:', { btnNext, btnPrev, btnHome })
-        
-        story_manager.register_forward(btnNext)
-        story_manager.register_backward(btnPrev)
-        story_manager.register_home(btnHome)
+          // Register navigation controls
+          const btnNext = document.getElementById('btn-next')
+          const btnPrev = document.getElementById('btn-prev')
+          const btnHome = document.getElementById('btn-home')
 
-        // Register keyboard shortcuts
-        story_manager.register_forward('ArrowRight')
-        story_manager.register_backward('ArrowLeft')
-        story_manager.register_home('Home')
+          console.log('Buttons:', { btnNext, btnPrev, btnHome })
 
-        // Update UI on slide changes
-        story_manager.addEventListener('slidechange', (event) => {
-          const { index, total, slide } = event.detail
-          
-          console.log(`📍 Slide change: ${index + 1}/${total}`)
-          
-          document.getElementById('slide-title').textContent = slide.title || 'Untitled'
-          document.getElementById('slide-description').textContent = slide.description || ''
-          document.getElementById('current-slide').textContent = index + 1
-          document.getElementById('total-slides').textContent = total
+          story_manager.register_forward(btnNext)
+          story_manager.register_backward(btnPrev)
+          story_manager.register_home(btnHome)
 
-          // Update button states
-          btnPrev.disabled = index === 0
-          btnNext.disabled = index === total - 1
-          
-          console.log(`🔘 Button states: prev=${btnPrev.disabled}, next=${btnNext.disabled}`)
-        })
+          // Register keyboard shortcuts
+          story_manager.register_keyboard()
 
-        // Remove loading indicator
-        document.querySelector('.loading')?.remove()
+          // Update UI on slide changes
+          story_manager.addEventListener('slidechange', (event) => {
+            const { index, total, slide } = event.detail
 
-        console.log('✅ StoryManager initialized')
-        console.log(`📖 Story: "${story.title}"`)
-        console.log(`📄 ${story.slides.length} slides`)
-        console.log('⌨️  Use ← → or buttons to navigate')
+            console.log(`📍 Slide change: ${index + 1}/${total}`)
 
-      } catch (error) {
-        console.error('❌ Initialization failed:', error)
-        const loading = document.querySelector('.loading')
-        if (loading) {
-          loading.textContent = 'Error: ' + error.message
-          loading.style.color = '#ff6b6b'
+            document.getElementById('slide-title').textContent = slide.title || 'Untitled'
+            document.getElementById('slide-description').textContent = slide.description || ''
+            document.getElementById('current-slide').textContent = index + 1
+            document.getElementById('total-slides').textContent = total
+
+            // Update button states
+            btnPrev.disabled = index === 0
+            btnNext.disabled = index === total - 1
+
+            console.log(`🔘 Button states: prev=${btnPrev.disabled}, next=${btnNext.disabled}`)
+          })
+
+          // Remove loading indicator
+          document.querySelector('.loading')?.remove()
+
+          console.log('✅ StoryManager initialized')
+          console.log(`📖 Story: "${story.title}"`)
+          console.log(`📄 ${story.slides.length} slides`)
+          console.log('⌨️  Use ← → or buttons to navigate')
+        } catch (error) {
+          console.error('❌ Initialization failed:', error)
+          const loading = document.querySelector('.loading')
+          if (loading) {
+            loading.textContent = 'Error: ' + error.message
+            loading.style.color = '#ff6b6b'
+          }
         }
       }
-    }
 
-    init()
-  </script>
-</body>
+      init()
+    </script>
+  </body>
 </html>

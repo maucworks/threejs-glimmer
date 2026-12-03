@@ -545,13 +545,14 @@ story.transition_manager.addEventListener('transitionstart', (event) => {
 
 #### `transitionend`
 
-**Fired when:** Slide transition completes
+**Fired when:** Slide transition completes (or is aborted by a newer transition)
 
 **Detail:**
 
 ```typescript
 {
   slide: StorySlideType // Slide that transition completed to
+  cancelled: boolean // True when superseded by a newer transition
 }
 ```
 
@@ -565,7 +566,7 @@ story.transition_manager.addEventListener('transitionend', (event) => {
 })
 ```
 
-**Note:** For instant transitions (MVP), `transitionstart` and `transitionend` fire immediately in sequence. Future versions will support smooth animated transitions where `transitionend` fires after animation completes.
+**Note:** Duration `0` (or no transition configured) keeps the previous instant-cut behavior. Animated transitions emit `transitionend` on arrival; navigating mid-flight aborts the running transition and reports it as cancelled.
 
 ---
 

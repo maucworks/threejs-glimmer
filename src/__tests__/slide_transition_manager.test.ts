@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { SlideTransitionManager } from '../story/slide_transition_manager'
 import type { StorySlideType } from '../story/schema'
 import * as THREE from 'three'
@@ -233,5 +233,91 @@ describe('SlideTransitionManager', () => {
       expect(camera.position.z).toBeCloseTo(3.125)
       expect(controls.target.x).toBeCloseTo(0.1)
     })
+  })
+})
+
+describe('SlideTransitionManager animated transitions', () => {
+  let raf: ReturnType<typeof import('./raf_stub').install_raf_stub>
+  let anim_camera: THREE.PerspectiveCamera
+  let anim_controls: { target: THREE.Vector3; update: () => void }
+  let anim_manager: SlideTransitionManager
+
+  beforeEach(async () => {
+    const { install_raf_stub } = await import('./raf_stub')
+    raf = install_raf_stub()
+    anim_camera = new THREE.PerspectiveCamera(75, 800 / 600, 0.1, 1000)
+    anim_controls = {
+      target: new THREE.Vector3(0, 0, 0),
+      update: vi.fn(),
+    }
+    anim_manager = new SlideTransitionManager(anim_camera, anim_controls)
+  })
+
+  afterEach(async () => {
+    anim_manager.cancel_transition()
+    const { uninstall_raf_stub } = await import('./raf_stub')
+    uninstall_raf_stub()
+  })
+
+  const make_slide = (id: string, position: [number, number, number]) => ({
+    id,
+    settings: { environment: { type: 'none', transparent: false }, models: [] },
+    camera: { position, target: [0, 0, 0] as [number, number, number] },
+  })
+
+  it('should animate the camera to the target over the duration', () => {
+    anim_manager.transition_to_slide(make_slide('a', [10, 0, 0]), { duration: 1000, easing: 'linear' })
+    expect(anim_manager.is_transitioning).toBe(true)
+
+    raf.step(1000)
+    raf.step(1500)
+    expect(anim_camera.position.x).toBeCloseTo(5)
+
+    raf.step(2000)
+    raf.step(2100)
+    expect(anim_camera.position.x).toBeCloseTo(10)
+    expect(anim_manager.is_transitioning).toBe(false)
+  })
+
+  it('should report cancelled=false on natural completion', () => {
+    const ends: boolean[] = []
+    anim_manager.addEventListener('transitionend', (event) => {
+      ends.push((event as CustomEvent).detail.cancelled)
+    })
+
+    anim_manager.transition_to_slide(make_slide('a', [10, 0, 0]), { duration: 500, easing: 'linear' })
+    raf.step(1000)
+    raf.step(1600)
+
+    expect(ends).toEqual([false])
+  })
+
+  it('should abort the running transition when a new one starts', () => {
+    const ends: Array<{ id: string; cancelled: boolean }> = []
+    anim_manager.addEventListener('transitionend', (event) => {
+      const detail = (event as CustomEvent).detail
+      ends.push({ id: detail.slide.id, cancelled: detail.cancelled })
+    })
+
+    anim_manager.transition_to_slide(make_slide('a', [10, 0, 0]), { duration: 2000, easing: 'linear' })
+    raf.step(1000)
+    raf.step(1500)
+
+    anim_manager.transition_to_slide(make_slide('b', [0, 20, 0]), { duration: 1000, easing: 'linear' })
+    raf.step(1500)
+    raf.step(2600)
+
+    expect(ends).toEqual([
+      { id: 'a', cancelled: true },
+      { id: 'b', cancelled: false },
+    ])
+    expect(anim_camera.position.y).toBeCloseTo(20)
+    expect(anim_manager.is_transitioning).toBe(false)
+  })
+
+  it('should stay instant when duration is 0', () => {
+    anim_manager.transition_to_slide(make_slide('a', [7, 8, 9]), { duration: 0, easing: 'linear' })
+    expect(anim_camera.position.x).toBe(7)
+    expect(anim_manager.is_transitioning).toBe(false)
   })
 })
