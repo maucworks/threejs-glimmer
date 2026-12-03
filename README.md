@@ -615,7 +615,7 @@ sun: { color: 0xffffff, intensity: 2.2, shadow_type: 'vsm' } // 'basic' | 'pcf' 
 
 Screen-space ambient occlusion darkens crevices and contact zones (pillar feet,
 deck edges) where sun shadows can't reach. Strictly opt-in via post-processing
-(`ssao`, `gtao`, or both — GTAO is the higher-quality, depth-aware option):
+(`ssao`, `gtao`, or both):
 
 ```typescript
 const glimmer = new Glimmer(container, {
@@ -628,11 +628,15 @@ const glimmer = new Glimmer(container, {
 ```
 
 Distances are in world units — scale `max_distance` (SSAO) or `radius`
-(GTAO) to your scene (meters for architecture). GTAO ships with three.js and
-is the higher-quality option: it renders its own depth/normal buffers, so it
-needs no scene changes. Note: a future contact-shadow pass would need a shared
-depth texture from the composer — the chain is ready for one, nothing constructs
-that path yet.
+(GTAO) to your scene (meters for architecture).
+
+> **GTAO + edge overlays don't mix.** GTAO's normal prepass reads garbage
+> from fat-line overlays (`LineSegments2` has no surface normals), producing
+> black blobs — worst on thin, distant or animated geometry. three.js hides
+> plain lines from that prepass but has no hook for fat lines, and patching
+> around it would mean forking three internals. Prefer **SSAO** (depth-only,
+> unaffected) for any scene with edge decoration, and reserve GTAO for plain,
+> edge-free models.
 
 ## Configuration for Common Scenarios
 

@@ -122,6 +122,12 @@ export const GtaoSettingsSchema = z.object({
   scale: z.number().min(0).default(1),
   blend_intensity: z.number().min(0).max(2).default(1),
 })
+/**
+ * GTAO is depth-and-normal based. It breaks on scenes with fat-line edge
+ * overlays (LineSegments2 has no surface normals, so the AO prepass reads
+ * garbage there — expect black blobs, worst on thin/far/animated geometry).
+ * Prefer SSAO for edged scenes; reserve GTAO for plain, edge-free models.
+ */
 export type GtaoSettingsType = z.infer<typeof GtaoSettingsSchema>
 
 export const PostProcessingSchema = z.object({
