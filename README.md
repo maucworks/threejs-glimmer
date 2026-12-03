@@ -611,10 +611,11 @@ risky for filigree like the zwaluw frame:
 sun: { color: 0xffffff, intensity: 2.2, shadow_type: 'vsm' } // 'basic' | 'pcf' | 'pcfsoft' | 'vsm'
 ```
 
-### SSAO contact grounding
+### SSAO / GTAO contact grounding
 
 Screen-space ambient occlusion darkens crevices and contact zones (pillar feet,
-deck edges) where sun shadows can't reach. Strictly opt-in via post-processing:
+deck edges) where sun shadows can't reach. Strictly opt-in via post-processing
+(`ssao`, `gtao`, or both — GTAO is the higher-quality, depth-aware option):
 
 ```typescript
 const glimmer = new Glimmer(container, {
@@ -626,9 +627,12 @@ const glimmer = new Glimmer(container, {
 })
 ```
 
-Distances are in world units — scale `max_distance` to your scene (meters for
-architecture). Note: GTAO is not available in three.js; SSAO is the built-in
-option.
+Distances are in world units — scale `max_distance` (SSAO) or `radius`
+(GTAO) to your scene (meters for architecture). GTAO ships with three.js and
+is the higher-quality option: it renders its own depth/normal buffers, so it
+needs no scene changes. Note: a future contact-shadow pass would need a shared
+depth texture from the composer — the chain is ready for one, nothing constructs
+that path yet.
 
 ## Configuration for Common Scenarios
 
@@ -914,7 +918,7 @@ Access-Control-Allow-Methods: GET
 ## Package Structure
 
 ```
-@maucwerk/glimmer@1.3.2
+@maucwerk/glimmer@1.4.0
 ├── dist/
 │   ├── index.d.ts          # Main TypeScript declarations
 │   ├── vite/
@@ -929,7 +933,13 @@ The package supports both ESM and CommonJS with complete TypeScript declarations
 
 ## Version History
 
-### v1.3.2 (Current)
+### v1.4.0 (Current)
+
+- ✅ **ShadowRig split** - Sun is a thin coordinator; Classic/CSM rigs behind one interface (WebGPU-ready)
+- ✅ **GTAO** (`postprocessing.gtao`) - depth-aware AO next to SSAO, meter-scale radius
+- ✅ Baked-lightmap companion contract (`docs/LIGHTMAP_CONTRACT.md`)
+
+### v1.3.2
 
 - ✅ CSM shadow maps default to 4096px per cascade
 
