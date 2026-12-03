@@ -14,9 +14,7 @@ const DATE = '2026-06-21'
 
 let auto_orbit = true
 
-// Cascaded shadow maps: tight range = crisp shadows where the user looks.
-const CSM = { cascades: 4, shadow_map_size: 2048, max_far: 300 }
-
+// Classic single shadow map (auto-fitted): no cascade machinery, no seams.
 function sun_for_hour(hour: number) {
   const h = Math.floor(hour)
   const m = Math.round((hour - h) * 60)
@@ -33,7 +31,7 @@ function sun_for_hour(hour: number) {
 const glimmer = new Glimmer(container, {
   environment: {
     type: 'sky',
-    sun: { ...sun_for_hour(Number(time_slider.value)), csm: CSM },
+    sun: { ...sun_for_hour(Number(time_slider.value)) },
   },
   models: [
     {
@@ -106,7 +104,7 @@ time_slider.addEventListener('input', () => {
   glimmer.settings.update({
     environment: {
       type: 'sky',
-      sun: { ...sun_for_hour(Number(time_slider.value)), csm: CSM },
+      sun: { ...sun_for_hour(Number(time_slider.value)) },
     },
   })
 })

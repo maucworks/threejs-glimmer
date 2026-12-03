@@ -870,7 +870,7 @@ Access-Control-Allow-Methods: GET
 ## Package Structure
 
 ```
-@maucwerk/glimmer@1.2.11
+@maucwerk/glimmer@1.2.12
 ├── dist/
 │   ├── index.d.ts          # Main TypeScript declarations
 │   ├── vite/
@@ -885,7 +885,11 @@ The package supports both ESM and CommonJS with complete TypeScript declarations
 
 ## Version History
 
-### v1.2.11 (Current)
+### v1.2.12 (Current)
+
+- ✅ Demo back on the classic single shadow map (crisp, no cascade artefacts); CSM stays opt-in for large scenes
+
+### v1.2.11
 
 - ✅ Logarithmic cascade splits (default) for maximum near-field resolution
 

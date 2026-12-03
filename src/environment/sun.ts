@@ -13,6 +13,7 @@ import {
   SHADOW_SCALE_DIVISOR,
   SHADOW_CAMERA_PADDING,
   SHADOW_BIAS,
+  SHADOW_NORMAL_BIAS,
   SHADOW_RADIUS,
   SHADOW_BLUR_SAMPLES,
 } from '../utils/constants'
@@ -164,6 +165,7 @@ export class Sun {
       this.sun.shadow.camera.far = max_dim * 2 // Extend far enough to cover the scene
       // Configure shadow bias and other shadow settings
       this.sun.shadow.bias = SHADOW_BIAS // Adjust to avoid shadow acne
+      this.sun.shadow.normalBias = SHADOW_NORMAL_BIAS // World-unit offset; the meter-scale acne cure
       this.sun.shadow.radius = SHADOW_RADIUS
       this.sun.shadow.blurSamples = SHADOW_BLUR_SAMPLES // For VSMShadowMap only
       log.info(`Recreated sun with shadow map size: ${mapSize}x${mapSize}`)
@@ -216,6 +218,7 @@ export class Sun {
     this.sun = new THREE.DirectionalLight(color, intensity)
     if (this.sun_settings.shadow) {
       this.viewer.renderer.shadowMap.enabled = true
+      this.viewer.renderer.shadowMap.type = THREE.PCFSoftShadowMap
       this.sun.castShadow = true
       this.sun_fit_shadow()
     }
