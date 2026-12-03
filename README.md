@@ -922,7 +922,7 @@ Access-Control-Allow-Methods: GET
 ## Package Structure
 
 ```
-@maucwerk/glimmer@1.4.1
+@maucwerk/glimmer@1.4.2
 ├── dist/
 │   ├── index.d.ts          # Main TypeScript declarations
 │   ├── vite/
@@ -937,7 +937,11 @@ The package supports both ESM and CommonJS with complete TypeScript declarations
 
 ## Version History
 
-### v1.4.1 (Current)
+### v1.4.2 (Current)
+
+- ✅ Composer render target is multisampled (4x MSAA like direct rendering) - no more aliased bright fringes in post modes
+
+### v1.4.1
 
 - ✅ Same content as 1.4.0 — republished because the split commits skipped the version gate (no action needed)
 

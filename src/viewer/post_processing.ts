@@ -121,7 +121,10 @@ export class PostProcessing {
    * via depth_texture() (see also: future contact-shadow pass).
    */
   private build_composer(width: number, height: number, want_ssao: boolean, want_gtao: boolean): void {
-    this.composer = new EffectComposer(this.renderer)
+    // Multisampled target: direct rendering gets 4x MSAA from the canvas,
+    // without this the composer output aliases (bright fringes on dark lines).
+    const rt = new THREE.WebGLRenderTarget(width, height, { samples: 4, type: THREE.HalfFloatType })
+    this.composer = new EffectComposer(this.renderer, rt)
     this.composer.addPass(new RenderPass(this.scene, this.camera))
     if (want_ssao) {
       this.ssao_pass = new SSAOPass(this.scene, this.camera, width, height)
