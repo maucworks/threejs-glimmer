@@ -14,6 +14,8 @@ export const ShadowCsmSettingsSchema = z.object({
   cascades: z.number().int().min(1).max(4).default(3),
   /** Shadow map resolution per cascade. */
   shadow_map_size: z.number().default(2048),
+  /** Frustum split scheme: logarithmic concentrates resolution near the camera. */
+  split_mode: z.enum(['uniform', 'logarithmic', 'practical']).default('logarithmic'),
   /** Farthest distance covered by the cascades, in world units (meters). */
   max_far: z.number().min(0).default(0),
   /** Shadow map depth offset (normalized depth units — keep tiny; use normal_bias for meter-scale tweaks). */

@@ -352,7 +352,7 @@ export class Sun {
         parent: this.scene,
         cascades: csm_settings.cascades,
         maxFar: range,
-        mode: 'practical',
+        mode: csm_settings.split_mode,
         shadowMapSize: csm_settings.shadow_map_size,
         shadowBias: csm_settings.shadow_bias,
         lightDirection: travel.clone(),

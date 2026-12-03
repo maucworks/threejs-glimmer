@@ -574,15 +574,17 @@ sun: {
   color: 0xffffff,
   intensity: 2.2,
   solar: { latitude: 52.09, longitude: 4.31, datetime: '2026-06-21T13:00:00Z' },
-  csm: { cascades: 3, shadow_map_size: 2048, max_far: 0 },
+  csm: { cascades: 4, shadow_map_size: 2048, max_far: 600, split_mode: 'logarithmic' },
 }
 ```
 
 `max_far` is in meters; `0` (default) auto-fits the loaded models, so the
 cascades always match the architectural scale of the scene. Set an explicit
-value only to override. The cascades refresh every frame, so the shadows stay
-crisp while orbiting or scrubbing the time of day. Omit `csm` to keep the
-classic single shadow map.
+value only to override. `split_mode` distributes the cascade range:
+`logarithmic` (default) concentrates resolution near the camera, `practical`
+blends logarithmic and uniform, `uniform` spreads evenly. The cascades refresh
+every frame, so the shadows stay crisp while orbiting or scrubbing the time of
+day. Omit `csm` to keep the classic single shadow map.
 
 ## Configuration for Common Scenarios
 
@@ -868,7 +870,7 @@ Access-Control-Allow-Methods: GET
 ## Package Structure
 
 ```
-@maucwerk/glimmer@1.2.10
+@maucwerk/glimmer@1.2.11
 ├── dist/
 │   ├── index.d.ts          # Main TypeScript declarations
 │   ├── vite/
@@ -883,7 +885,11 @@ The package supports both ESM and CommonJS with complete TypeScript declarations
 
 ## Version History
 
-### v1.2.10 (Current)
+### v1.2.11 (Current)
+
+- ✅ Logarithmic cascade splits (default) for maximum near-field resolution
+
+### v1.2.10
 
 - ✅ Shadow bias back to 0.0002 (0.01 washed out all shadows — bias is in depth units, not meters; use normal_bias for meter-scale tuning)
 
