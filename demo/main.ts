@@ -6,6 +6,7 @@ const orbit_toggle = document.getElementById('orbit-toggle') as HTMLButtonElemen
 const time_slider = document.getElementById('time-slider') as HTMLInputElement
 const time_label = document.getElementById('time-label')!
 const ssao_toggle = document.getElementById('ssao-toggle') as HTMLInputElement
+const gtao_toggle = document.getElementById('gtao-toggle') as HTMLInputElement
 const frozen_toggle = document.getElementById('frozen-toggle') as HTMLInputElement
 const shadow_select = document.getElementById('shadow-select') as HTMLSelectElement
 const base = import.meta.env.BASE_URL
@@ -121,15 +122,20 @@ time_slider.addEventListener('input', () => {
   })
 })
 
-ssao_toggle.addEventListener('change', () => {
+function update_postprocessing(): void {
   glimmer.settings.update({
     postprocessing: {
       ssao: ssao_toggle.checked
         ? { enabled: true, kernel_radius: 16, min_distance: 0.1, max_distance: 2 }
         : { enabled: false },
+      gtao: gtao_toggle.checked ? { enabled: true, radius: 2 } : { enabled: false },
     },
   })
-})
+}
+
+ssao_toggle.addEventListener('change', update_postprocessing)
+
+gtao_toggle.addEventListener('change', update_postprocessing)
 
 frozen_toggle.addEventListener('change', () => {
   glimmer.settings.update({

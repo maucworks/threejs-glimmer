@@ -116,3 +116,22 @@ describe('SettingsSchema postprocessing', () => {
     expect(() => SettingsSchema.parse({ postprocessing: { ssao: { enabled: true, kernel_radius: 99 } } })).toThrow()
   })
 })
+
+describe('SettingsSchema postprocessing AO options', () => {
+  it('should accept GTAO settings with meter-scale radius', () => {
+    const parsed = SettingsSchema.parse({
+      postprocessing: { gtao: { enabled: true, radius: 2 } },
+    })
+    expect(parsed.postprocessing!.gtao!.enabled).toBe(true)
+    expect(parsed.postprocessing!.gtao!.radius).toBe(2)
+    expect(parsed.postprocessing!.gtao!.blend_intensity).toBe(1)
+  })
+
+  it('should allow SSAO and GTAO side by side', () => {
+    const parsed = SettingsSchema.parse({
+      postprocessing: { ssao: { enabled: true }, gtao: { enabled: true } },
+    })
+    expect(parsed.postprocessing!.ssao!.enabled).toBe(true)
+    expect(parsed.postprocessing!.gtao!.enabled).toBe(true)
+  })
+})

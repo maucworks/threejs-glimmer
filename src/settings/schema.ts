@@ -113,8 +113,20 @@ export const SsaoSettingsSchema = z.object({
 })
 export type SsaoSettingsType = z.infer<typeof SsaoSettingsSchema>
 
+export const GtaoSettingsSchema = z.object({
+  enabled: z.boolean().default(false),
+  /** AO radius in world units — scale to the scene (meters for architecture). */
+  radius: z.number().min(0).default(1),
+  thickness: z.number().min(0).default(1),
+  distance_fall_off: z.number().min(0).default(1),
+  scale: z.number().min(0).default(1),
+  blend_intensity: z.number().min(0).max(2).default(1),
+})
+export type GtaoSettingsType = z.infer<typeof GtaoSettingsSchema>
+
 export const PostProcessingSchema = z.object({
   ssao: SsaoSettingsSchema.optional(),
+  gtao: GtaoSettingsSchema.optional(),
 })
 export type PostProcessingType = z.infer<typeof PostProcessingSchema>
 

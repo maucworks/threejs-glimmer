@@ -20,6 +20,7 @@ export type {
   ShadowCsmSettingsType,
   ShadowType,
   SsaoSettingsType,
+  GtaoSettingsType,
   PostProcessingType,
 } from './settings/schema'
 export type { StoryType, StorySlideType, AnnotationType, TransitionType } from './story/schema'
