@@ -574,7 +574,7 @@ sun: {
   color: 0xffffff,
   intensity: 2.2,
   solar: { latitude: 52.09, longitude: 4.31, datetime: '2026-06-21T13:00:00Z' },
-  csm: { cascades: 4, shadow_map_size: 2048, max_far: 600, split_mode: 'logarithmic' },
+  csm: { cascades: 4, shadow_map_size: 4096, max_far: 600, split_mode: 'logarithmic' },
 }
 ```
 
@@ -914,7 +914,7 @@ Access-Control-Allow-Methods: GET
 ## Package Structure
 
 ```
-@maucwerk/glimmer@1.3.1
+@maucwerk/glimmer@1.3.2
 ├── dist/
 │   ├── index.d.ts          # Main TypeScript declarations
 │   ├── vite/
@@ -929,7 +929,11 @@ The package supports both ESM and CommonJS with complete TypeScript declarations
 
 ## Version History
 
-### v1.3.1 (Current)
+### v1.3.2 (Current)
+
+- ✅ CSM shadow maps default to 4096px per cascade
+
+### v1.3.1
 
 - ✅ Shadow rig anchored to the scene (target on model center, light pulled past scene extent) - no more vanishing shadows on off-center scenes
 

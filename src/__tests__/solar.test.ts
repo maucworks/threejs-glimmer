@@ -77,7 +77,7 @@ describe('SunSettingsSchema csm block', () => {
   it('should default the cascade configuration', () => {
     const parsed = SunSettingsSchema.parse({ csm: {} })
     expect(parsed.csm!.cascades).toBe(3)
-    expect(parsed.csm!.shadow_map_size).toBe(2048)
+    expect(parsed.csm!.shadow_map_size).toBe(4096)
     expect(parsed.csm!.max_far).toBe(0)
     expect(parsed.csm!.split_mode).toBe('logarithmic')
     expect(parsed.csm!.shadow_normal_bias).toBe(0.1)
