@@ -918,7 +918,7 @@ Access-Control-Allow-Methods: GET
 ## Package Structure
 
 ```
-@maucwerk/glimmer@1.4.0
+@maucwerk/glimmer@1.4.1
 ├── dist/
 │   ├── index.d.ts          # Main TypeScript declarations
 │   ├── vite/
@@ -933,7 +933,11 @@ The package supports both ESM and CommonJS with complete TypeScript declarations
 
 ## Version History
 
-### v1.4.0 (Current)
+### v1.4.1 (Current)
+
+- ✅ Same content as 1.4.0 — republished because the split commits skipped the version gate (no action needed)
+
+### v1.4.0
 
 - ✅ **ShadowRig split** - Sun is a thin coordinator; Classic/CSM rigs behind one interface (WebGPU-ready)
 - ✅ **GTAO** (`postprocessing.gtao`) - depth-aware AO next to SSAO, meter-scale radius
