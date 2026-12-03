@@ -14,8 +14,8 @@ const DATE = '2026-06-21'
 
 let auto_orbit = true
 
-// Cascaded shadow maps: range auto-fits the scene size in meters.
-const CSM = { cascades: 4, shadow_map_size: 2048, max_far: 0 }
+// Cascaded shadow maps: tight range = crisp shadows where the user looks.
+const CSM = { cascades: 4, shadow_map_size: 2048, max_far: 600 }
 
 function sun_for_hour(hour: number) {
   const h = Math.floor(hour)
