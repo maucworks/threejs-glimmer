@@ -29,6 +29,8 @@ export class Sun {
   private csm: CSM | null = null
   private csm_key: string | null = null
   private csm_callback: ((delta: number) => void) | null = null
+  private last_shadow_type: number | null = null
+  private models_watched = false
 
   constructor(viewer: Viewer, settings: Settings, environment: Environment, model_manager: ModelManager) {
     this.viewer = viewer
@@ -99,6 +101,8 @@ export class Sun {
         this.teardown_csm()
         this.sun_create(overrides ?? undefined) // Or, just sun_fit_shadow() if sun is already created
       }
+      this.apply_shadow_config()
+      this.watch_model_loads()
       // Keep the sky dome's sun disc aligned with the light in all modes
       // (solar, explicit position, or env-map inference).
       if (this.sun_settings) this.sync_sky(effective.position)
@@ -296,6 +300,58 @@ export class Sun {
   }
 
   /**
+   * Apply the configured shadow algorithm (VSM blurs acne away but can leak
+   * through thin geometry) and the frozen-maps mode. Changing algorithm
+   * recompiles lit materials once; runs on every sun (re)build.
+   */
+  private apply_shadow_config(): void {
+    const renderer = this.viewer.renderer
+    const t = this.sun_settings?.shadow_type
+    if (t) {
+      const mapped =
+        t === 'basic'
+          ? THREE.BasicShadowMap
+          : t === 'pcf'
+            ? THREE.PCFShadowMap
+            : t === 'pcfsoft'
+              ? THREE.PCFSoftShadowMap
+              : THREE.VSMShadowMap
+      if (this.last_shadow_type !== null && this.last_shadow_type !== mapped) {
+        this.refresh_materials()
+      }
+      renderer.shadowMap.type = mapped
+      this.last_shadow_type = mapped
+    }
+    const frozen = this.sun_settings?.shadow_frozen ?? false
+    renderer.shadowMap.autoUpdate = !frozen
+    if (frozen) renderer.shadowMap.needsUpdate = true
+  }
+
+  /** Re-render frozen maps after sun, model, or visibility changes. */
+  private refresh_frozen_maps(): void {
+    if (this.sun_settings?.shadow_frozen) {
+      this.viewer.renderer.shadowMap.needsUpdate = true
+    }
+  }
+
+  /** Mark lit built-in materials for recompile (e.g. after a shadow-type switch). */
+  private refresh_materials(): void {
+    this.scene.traverse((obj) => {
+      const mesh = obj as THREE.Mesh
+      if (!mesh.isMesh) return
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
+      for (const mat of mats) {
+        if (!mat) continue
+        const m = mat as THREE.Material
+        const is_lit =
+          (m as THREE.MeshStandardMaterial).isMeshStandardMaterial ||
+          (m as THREE.MeshLambertMaterial).isMeshLambertMaterial ||
+          (m as THREE.MeshPhongMaterial).isMeshPhongMaterial
+        if (is_lit) m.needsUpdate = true
+      }
+    })
+  }
+  /**
    * Remove the classic single-light sun (used when CSM carries the light).
    */
   private remove_classic_sun(): void {
@@ -311,11 +367,6 @@ export class Sun {
    * directional light per cascade; direction, intensity and color follow the
    * effective sun, and the rig is refreshed every frame via the viewer loop.
    * Recreated only when the cascade configuration itself changes.
-   */
-  /**
-   * Resolve the cascade range in meters. An explicit max_far wins; 0 (the
-   * default) auto-fits the loaded models with margin, so the cascade
-   * resolution always matches the architectural scale of the scene.
    */
   private resolve_csm_range(): number {
     const configured = this.sun_settings!.csm!.max_far
@@ -369,6 +420,10 @@ export class Sun {
         light.color.set(effective.color)
         light.intensity = effective.intensity
         light.shadow.normalBias = csm_settings.shadow_normal_bias
+        if (this.sun_settings?.shadow_type === 'vsm') {
+          light.shadow.radius = SHADOW_RADIUS
+          light.shadow.blurSamples = SHADOW_BLUR_SAMPLES
+        }
       })
       this.csm_callback = () => {
         this.csm?.update()
@@ -383,6 +438,10 @@ export class Sun {
         light.color.set(effective.color)
         light.intensity = effective.intensity
         light.shadow.normalBias = csm_settings.shadow_normal_bias
+        if (this.sun_settings?.shadow_type === 'vsm') {
+          light.shadow.radius = SHADOW_RADIUS
+          light.shadow.blurSamples = SHADOW_BLUR_SAMPLES
+        }
       })
     }
     this.setup_csm_materials()
@@ -415,15 +474,17 @@ export class Sun {
     })
   }
 
-  private models_watched = false
-
-  /** Register materials of models that load after the CSM rig was created. */
+  /** Keep the shadow rig in sync with scene changes (late models, edits). */
   private watch_model_loads(): void {
     if (this.models_watched) return
     this.models_watched = true
-    this.model_manager.addEventListener('loaded', () => {
+    const refresh = () => {
       this.setup_csm_materials()
-    })
+      this.refresh_frozen_maps()
+    }
+    for (const type of ['loaded', 'modeladded', 'modelupdated', 'modelremoved'] as const) {
+      this.model_manager.addEventListener(type, refresh)
+    }
   }
 
   private teardown_csm(): void {

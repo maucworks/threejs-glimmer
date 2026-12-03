@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { solar_position, solar_light } from '../environment/solar'
-import { SolarSettingsSchema, SunSettingsSchema } from '../settings/schema'
+import { SolarSettingsSchema, SunSettingsSchema, SettingsSchema } from '../settings/schema'
 
 describe('solar_position', () => {
   it('should place the sun high in the south at a Dutch summer midday', () => {
@@ -85,5 +85,34 @@ describe('SunSettingsSchema csm block', () => {
 
   it('should reject out-of-range cascade counts', () => {
     expect(() => SunSettingsSchema.parse({ csm: { cascades: 8 } })).toThrow()
+  })
+})
+
+describe('SunSettingsSchema shadow options', () => {
+  it('should default shadow_frozen to false and accept shadow_type values', () => {
+    const parsed = SunSettingsSchema.parse({ shadow_type: 'vsm', shadow_frozen: true })
+    expect(parsed.shadow_type).toBe('vsm')
+    expect(parsed.shadow_frozen).toBe(true)
+  })
+
+  it('should reject unknown shadow types', () => {
+    expect(() => SunSettingsSchema.parse({ shadow_type: 'raytraced' })).toThrow()
+  })
+})
+
+describe('SettingsSchema postprocessing', () => {
+  it('should accept an SSAO block and leave it unset by default', () => {
+    const empty = SettingsSchema.parse({})
+    expect(empty.postprocessing).toBeUndefined()
+    const parsed = SettingsSchema.parse({
+      postprocessing: { ssao: { enabled: true, kernel_radius: 16 } },
+    })
+    expect(parsed.postprocessing!.ssao!.enabled).toBe(true)
+    expect(parsed.postprocessing!.ssao!.kernel_radius).toBe(16)
+    expect(parsed.postprocessing!.ssao!.min_distance).toBeCloseTo(0.005)
+  })
+
+  it('should reject out-of-range SSAO kernel radius', () => {
+    expect(() => SettingsSchema.parse({ postprocessing: { ssao: { enabled: true, kernel_radius: 99 } } })).toThrow()
   })
 })

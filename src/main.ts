@@ -27,6 +27,7 @@ async function main() {
         intensity: 10,
         position: [10, 10, 10],
         shadow: true,
+        shadow_frozen: false,
       },
       transparent: false,
     },

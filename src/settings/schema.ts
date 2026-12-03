@@ -28,6 +28,9 @@ export const ShadowCsmSettingsSchema = z.object({
 })
 export type ShadowCsmSettingsType = z.infer<typeof ShadowCsmSettingsSchema>
 
+export const ShadowTypeSchema = z.enum(['basic', 'pcf', 'pcfsoft', 'vsm'])
+export type ShadowType = z.infer<typeof ShadowTypeSchema>
+
 export const SunSettingsSchema = z.object({
   color: z.number().default(0xff0000),
   intensity: z.number().default(1),
@@ -45,6 +48,18 @@ export const SunSettingsSchema = z.object({
    * (tight per-cascade frustums instead of one scene-wide frustum).
    */
   csm: ShadowCsmSettingsSchema.optional(),
+  /**
+   * Shadow map algorithm. VSM blurs away acne entirely but can leak light
+   * through thin geometry; PCF variants keep hard-edged accuracy.
+   * Leave unset to keep the renderer's current type.
+   */
+  shadow_type: ShadowTypeSchema.optional(),
+  /**
+   * Freeze shadow maps: render them once and reuse until the sun or the
+   * models change. Shadow maps are light-space, so orbiting stays free.
+   * Big win with large maps on static scenes.
+   */
+  shadow_frozen: z.boolean().default(false),
 })
 export type SunSettingsType = z.infer<typeof SunSettingsSchema> // Infer the correct type from the schema
 
@@ -90,8 +105,22 @@ export const ModelSettingsSchema = z.object({
 })
 export type ModelSettingsType = z.infer<typeof ModelSettingsSchema> // Infer the correct type from the schema
 
+export const SsaoSettingsSchema = z.object({
+  enabled: z.boolean().default(false),
+  kernel_radius: z.number().min(0).max(32).default(8),
+  min_distance: z.number().min(0).default(0.005),
+  max_distance: z.number().min(0).default(0.1),
+})
+export type SsaoSettingsType = z.infer<typeof SsaoSettingsSchema>
+
+export const PostProcessingSchema = z.object({
+  ssao: SsaoSettingsSchema.optional(),
+})
+export type PostProcessingType = z.infer<typeof PostProcessingSchema>
+
 export const SettingsSchema = z.object({
   environment: EnvironmentSchema.default({ type: 'none' }),
   models: z.array(ModelSettingsSchema).default([]),
+  postprocessing: PostProcessingSchema.optional(),
 })
 export type SettingsType = z.infer<typeof SettingsSchema> // Infer the correct type from the schema

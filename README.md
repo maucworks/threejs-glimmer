@@ -586,6 +586,50 @@ blends logarithmic and uniform, `uniform` spreads evenly. The cascades refresh
 every frame, so the shadows stay crisp while orbiting or scrubbing the time of
 day. Omit `csm` to keep the classic single shadow map.
 
+### Frozen shadow maps
+
+Shadow maps live in light space, so orbiting never invalidates them. With
+`shadow_frozen: true` they render once and are reused until the sun or the
+models change — a big win with large maps on static scenes:
+
+```typescript
+sun: {
+  color: 0xffffff,
+  intensity: 2.2,
+  solar: { latitude: 52.09, longitude: 4.31, datetime: '2026-06-21T13:00:00Z' },
+  shadow_frozen: true,
+},
+```
+
+### Shadow algorithms
+
+Pick the algorithm with `shadow_type` (default: PCFSoft). VSM blurs acne away
+entirely but can leak light through thin geometry — great for massive concrete,
+risky for filigree like the zwaluw frame:
+
+```typescript
+sun: { color: 0xffffff, intensity: 2.2, shadow_type: 'vsm' } // 'basic' | 'pcf' | 'pcfsoft' | 'vsm'
+```
+
+### SSAO contact grounding
+
+Screen-space ambient occlusion darkens crevices and contact zones (pillar feet,
+deck edges) where sun shadows can't reach. Strictly opt-in via post-processing:
+
+```typescript
+const glimmer = new Glimmer(container, {
+  environment: { type: 'sky', sun: { color: 0xffffff, intensity: 2.2 } },
+  models: [{ url: '/zwaluw_smooth.glb' }],
+  postprocessing: {
+    ssao: { enabled: true, kernel_radius: 16, min_distance: 0.1, max_distance: 2 },
+  },
+})
+```
+
+Distances are in world units — scale `max_distance` to your scene (meters for
+architecture). Note: GTAO is not available in three.js; SSAO is the built-in
+option.
+
 ## Configuration for Common Scenarios
 
 ### E-commerce Product Display
@@ -870,7 +914,7 @@ Access-Control-Allow-Methods: GET
 ## Package Structure
 
 ```
-@maucwerk/glimmer@1.2.12
+@maucwerk/glimmer@1.3.0
 ├── dist/
 │   ├── index.d.ts          # Main TypeScript declarations
 │   ├── vite/
@@ -885,7 +929,13 @@ The package supports both ESM and CommonJS with complete TypeScript declarations
 
 ## Version History
 
-### v1.2.12 (Current)
+### v1.3.0 (Current)
+
+- ✅ **Frozen shadow maps** (`sun.shadow_frozen`) - render once, reuse until sun/models change
+- ✅ **Shadow algorithms** (`sun.shadow_type`: basic/pcf/pcfsoft/vsm)
+- ✅ **SSAO** (`postprocessing.ssao`) - opt-in contact grounding via EffectComposer
+
+### v1.2.12
 
 - ✅ Demo back on the classic single shadow map (crisp, no cascade artefacts); CSM stays opt-in for large scenes
 

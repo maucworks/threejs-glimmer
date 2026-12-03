@@ -40,6 +40,8 @@ export interface LoadedModel {
  * viewer.frame_object(loaded.model);
  * ```
  */
+import { PostProcessing } from './post_processing'
+
 export class Viewer extends EventTarget {
   public settings: Settings
   public scene: THREE.Scene
@@ -52,6 +54,8 @@ export class Viewer extends EventTarget {
   private raycast_helper: RaycastHelper
   // private pmremGenerator: THREE.PMREMGenerator;
   private _resize_handler = () => this.onWindowResize()
+  private post_processing: PostProcessing
+  private settings_update_handler = () => this.sync_post_processing()
   // animation mixers for loaded models
   private clock = new THREE.Clock()
   private animation_callbacks: Set<AnimationCallback> = new Set()
@@ -94,6 +98,10 @@ export class Viewer extends EventTarget {
     this._setup_orbit_animation_user_override()
     // Handle window resizing
     window.addEventListener('resize', this._resize_handler)
+    // Post-processing follows settings (opt-in; off by default)
+    this.post_processing = new PostProcessing(this.renderer, this.scene, this.camera)
+    this.settings.addEventListener('update', this.settings_update_handler)
+    this.sync_post_processing()
     // Start main render loop
     this.animate()
 
@@ -141,6 +149,28 @@ export class Viewer extends EventTarget {
   }
 
   /**
+   * Sync the post-processing chain with settings (SSAO is strictly opt-in).
+   */
+  private sync_post_processing(): void {
+    this.post_processing.update(
+      this.settings.get('postprocessing'),
+      this.container.clientWidth,
+      this.container.clientHeight
+    )
+  }
+
+  /**
+   * Render one frame through the active pipeline (composer when SSAO is on).
+   */
+  public render_frame(): void {
+    if (this.post_processing.is_active()) {
+      this.post_processing.render()
+    } else {
+      this.renderer.render(this.scene, this.camera)
+    }
+  }
+
+  /**
    * Handle resizing of the renderer and camera when the window or container changes size.
    */
   private onWindowResize() {
@@ -149,6 +179,7 @@ export class Viewer extends EventTarget {
     this.camera.aspect = w / h
     this.camera.updateProjectionMatrix()
     this.renderer.setSize(w, h)
+    this.post_processing.set_size(w, h)
 
     // Emit resize event
     this.dispatchEvent(
@@ -198,7 +229,7 @@ export class Viewer extends EventTarget {
     }
 
     this.controls.update()
-    this.renderer.render(this.scene, this.camera)
+    this.render_frame()
   }
 
   /**
@@ -234,7 +265,7 @@ export class Viewer extends EventTarget {
     this.camera.far = distance * 100
     this.camera.updateProjectionMatrix()
     // Render once after framing
-    this.renderer.render(this.scene, this.camera)
+    this.render_frame()
   }
   /**
    * Starts a smooth camera orbit animation around the controls target.
@@ -369,6 +400,8 @@ export class Viewer extends EventTarget {
   public dispose(): void {
     this.orbit_controller.dispose()
     this.disable_3d_cursor()
+    this.settings.removeEventListener('update', this.settings_update_handler)
+    this.post_processing.dispose()
     if (this.cursor_3d) {
       this.cursor_3d.dispose()
       this.cursor_3d = undefined

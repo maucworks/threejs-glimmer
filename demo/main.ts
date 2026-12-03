@@ -5,6 +5,8 @@ const status = document.getElementById('status')!
 const orbit_toggle = document.getElementById('orbit-toggle') as HTMLButtonElement
 const time_slider = document.getElementById('time-slider') as HTMLInputElement
 const time_label = document.getElementById('time-label')!
+const ssao_toggle = document.getElementById('ssao-toggle') as HTMLInputElement
+const frozen_toggle = document.getElementById('frozen-toggle') as HTMLInputElement
 const base = import.meta.env.BASE_URL
 
 // Demo site coordinates (Streepland area) — replace with the real location.
@@ -24,14 +26,19 @@ function sun_for_hour(hour: number) {
   return {
     color: 0xffffff,
     intensity: 2.2,
+    shadow_frozen: frozen_toggle.checked,
     solar: { latitude: LAT, longitude: LON, datetime: `${DATE}T${hh}:${mm}:00Z` },
   }
+}
+
+function current_sun() {
+  return sun_for_hour(Number(time_slider.value))
 }
 
 const glimmer = new Glimmer(container, {
   environment: {
     type: 'sky',
-    sun: { ...sun_for_hour(Number(time_slider.value)) },
+    sun: { ...current_sun() },
   },
   models: [
     {
@@ -104,7 +111,26 @@ time_slider.addEventListener('input', () => {
   glimmer.settings.update({
     environment: {
       type: 'sky',
-      sun: { ...sun_for_hour(Number(time_slider.value)) },
+      sun: { ...current_sun() },
+    },
+  })
+})
+
+ssao_toggle.addEventListener('change', () => {
+  glimmer.settings.update({
+    postprocessing: {
+      ssao: ssao_toggle.checked
+        ? { enabled: true, kernel_radius: 16, min_distance: 0.1, max_distance: 2 }
+        : { enabled: false },
+    },
+  })
+})
+
+frozen_toggle.addEventListener('change', () => {
+  glimmer.settings.update({
+    environment: {
+      type: 'sky',
+      sun: { ...current_sun() },
     },
   })
 })

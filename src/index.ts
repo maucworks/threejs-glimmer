@@ -18,5 +18,8 @@ export type {
   SunSettingsType,
   SolarSettingsType,
   ShadowCsmSettingsType,
+  ShadowType,
+  SsaoSettingsType,
+  PostProcessingType,
 } from './settings/schema'
 export type { StoryType, StorySlideType, AnnotationType, TransitionType } from './story/schema'
