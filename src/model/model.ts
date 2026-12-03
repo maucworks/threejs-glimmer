@@ -14,6 +14,40 @@ import { ConditionalEdgesShader } from '../shaders/conditional_edges_shader'
 import { ConditionalLineMaterial } from '../shaders/conditional_line_material'
 import type { ModelSettingsType } from '../settings/schema'
 
+export interface EdgeOverlayUserData {
+  is_threshold_edge?: unknown
+  is_conditional_edge?: unknown
+}
+
+/**
+ * True when the object is an edge decoration itself or lives inside one.
+ * Edge overlays (LineSegments2 fat lines and their groups) must never cast
+ * or receive shadows: they are zero-thickness decoration, and a shadow map
+ * has no sensible depth for them — LineSegments2 even renders garbage into
+ * depth passes, producing striped shadow artefacts.
+ */
+export function is_edge_overlay(obj: THREE.Object3D): boolean {
+  let node: THREE.Object3D | null = obj
+  while (node) {
+    const data = node.userData as EdgeOverlayUserData | undefined
+    if (data?.is_threshold_edge || data?.is_conditional_edge) return true
+    node = node.parent
+  }
+  return false
+}
+
+/**
+ * Enable shadow casting/receiving on real meshes, skipping edge overlays.
+ */
+export function apply_shadow_flags(root: THREE.Object3D): void {
+  root.traverse((c) => {
+    const mesh = c as THREE.Mesh
+    if (!mesh.isMesh || is_edge_overlay(c)) return
+    mesh.castShadow = true
+    mesh.receiveShadow = true
+  })
+}
+
 export class Model {
   public group: THREE.Group
   // public mixers: THREE.AnimationMixer[] = []
@@ -108,14 +142,11 @@ export class Model {
         )
       }
 
-      // Set shadows on all meshes in the loaded scene
-      gltf.scene.traverse((c) => {
-        if ((c as THREE.Mesh).isMesh) {
-          const mesh = c as THREE.Mesh
-          mesh.castShadow = true
-          mesh.receiveShadow = true
-        }
-      })
+      // Set shadows on real meshes in the loaded scene.
+      // Edge overlays (LineSegments2 fat lines) are skipped: they have no
+      // surface for a shadow map to resolve, and casting from them produces
+      // striped artefacts (notably on thin animated geometry).
+      apply_shadow_flags(gltf.scene)
 
       return this
     } catch (error) {
@@ -154,6 +185,9 @@ export class Model {
     result.forEach((r) => {
       r.mesh.renderOrder = 0
       r.threshold_edges.renderOrder = 1
+      // Edge decoration must never interact with shadow maps (see apply_shadow_flags).
+      r.threshold_edges.castShadow = false
+      r.threshold_edges.receiveShadow = false
       r.mesh.add(r.threshold_edges)
     })
   }
@@ -445,6 +479,9 @@ export class Model {
     // LineSegments2 expects a LineMaterial, so we cast our custom material accordingly.
     ;(this.viewer as any).register_resolution_material?.(thickMat)
     const thick = new LineSegments2(thickGeom, thickMat as unknown as LineMaterial)
+    // Edge decoration must never interact with shadow maps (see apply_shadow_flags).
+    thick.castShadow = false
+    thick.receiveShadow = false
 
     group.add(thick)
     group.userData.is_conditional_edge = true

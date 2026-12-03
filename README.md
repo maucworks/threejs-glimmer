@@ -961,7 +961,7 @@ Access-Control-Allow-Methods: GET
 ## Package Structure
 
 ```
-@maucwerk/glimmer@1.5.0
+@maucwerk/glimmer@1.5.1
 ├── dist/
 │   ├── index.d.ts          # Main TypeScript declarations
 │   ├── vite/
@@ -976,7 +976,11 @@ The package supports both ESM and CommonJS with complete TypeScript declarations
 
 ## Version History
 
-### v1.5.0 (Current)
+### v1.5.1 (Current)
+
+- ✅ Edge overlays no longer cast shadows (LineSegments2 fat lines produced striped artefacts, worst on thin animated geometry)
+
+### v1.5.0
 
 - ✅ **Animated story transitions** - eased camera flights (per-slide or story default) with abort-on-navigate
 - ✅ **Solar time scrubbing** - the sun travels with the camera when slides carry solar datetimes
