@@ -7,6 +7,7 @@ const time_slider = document.getElementById('time-slider') as HTMLInputElement
 const time_label = document.getElementById('time-label')!
 const ssao_toggle = document.getElementById('ssao-toggle') as HTMLInputElement
 const frozen_toggle = document.getElementById('frozen-toggle') as HTMLInputElement
+const shadow_select = document.getElementById('shadow-select') as HTMLSelectElement
 const base = import.meta.env.BASE_URL
 
 // Demo site coordinates (Streepland area) — replace with the real location.
@@ -23,10 +24,14 @@ function sun_for_hour(hour: number) {
   const hh = String(h).padStart(2, '0')
   const mm = String(m).padStart(2, '0')
   time_label.textContent = `${hh}:${mm}`
+  // 'default' maps back to the built-in PCFSoft so the dropdown always wins.
+  const shadow_type = (shadow_select.value === 'default' ? 'pcfsoft' : shadow_select.value) as
+    'basic' | 'pcf' | 'pcfsoft' | 'vsm'
   return {
     color: 0xffffff,
     intensity: 2.2,
     shadow_frozen: frozen_toggle.checked,
+    shadow_type,
     solar: { latitude: LAT, longitude: LON, datetime: `${DATE}T${hh}:${mm}:00Z` },
   }
 }
@@ -127,6 +132,15 @@ ssao_toggle.addEventListener('change', () => {
 })
 
 frozen_toggle.addEventListener('change', () => {
+  glimmer.settings.update({
+    environment: {
+      type: 'sky',
+      sun: { ...current_sun() },
+    },
+  })
+})
+
+shadow_select.addEventListener('change', () => {
   glimmer.settings.update({
     environment: {
       type: 'sky',

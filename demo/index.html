@@ -134,6 +134,15 @@
         accent-color: #667eea;
       }
 
+      .toolbar select {
+        background: #1a1a1a;
+        color: #ffffff;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 6px;
+        padding: 4px 8px;
+        font-size: 14px;
+      }
+
       .hint {
         text-align: center;
         color: #777777;
@@ -233,6 +242,16 @@
       >
       <label class="time"><input id="ssao-toggle" type="checkbox" /> SSAO</label>
       <label class="time"><input id="frozen-toggle" type="checkbox" /> Frozen shadows</label>
+      <label class="time"
+        >Shadow
+        <select id="shadow-select">
+          <option value="default" selected>Default (PCFSoft)</option>
+          <option value="basic">Basic</option>
+          <option value="pcf">PCF</option>
+          <option value="pcfsoft">PCFSoft</option>
+          <option value="vsm">VSM</option>
+        </select></label
+      >
     </div>
     <p class="hint">
       Drag to rotate &middot; Scroll to zoom &middot; Right-drag to pan &middot; Slider scrubs the sun through June 21
