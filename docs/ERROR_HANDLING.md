@@ -35,7 +35,7 @@ class GlimmerError extends Error {
 ### Creating Errors
 
 ```typescript
-import { GlimmerError, ERROR_CODES } from '@maucwerk/glimmer'
+import { GlimmerError, ERROR_CODES } from '@maucworks/glimmer'
 
 // Basic error
 throw new GlimmerError('Failed to load HDR environment', 'Environment', ERROR_CODES.HDR_LOAD_FAILED)
@@ -132,7 +132,7 @@ console.log(error.toString())
 ### 1. Try-Catch for Async Operations
 
 ```typescript
-import { Glimmer, GlimmerError } from '@maucwerk/glimmer'
+import { Glimmer, GlimmerError } from '@maucworks/glimmer'
 
 async function initializeViewer() {
   try {
@@ -195,8 +195,8 @@ glimmer.model_manager.addEventListener('error', (event) => {
 ### 3. Validation Errors (Zod)
 
 ```typescript
-import { StoryManager } from '@maucwerk/glimmer'
-import { GlimmerError, ERROR_CODES } from '@maucwerk/glimmer'
+import { StoryManager } from '@maucworks/glimmer'
+import { GlimmerError, ERROR_CODES } from '@maucworks/glimmer'
 
 try {
   const story = new StoryManager(glimmer, invalidStoryJSON)
@@ -383,7 +383,7 @@ if (error.code === 'MODEL_LOAD_FAILED') {
 }
 
 // ✅ Better: Use ERROR_CODES constant
-import { ERROR_CODES } from '@maucwerk/glimmer'
+import { ERROR_CODES } from '@maucworks/glimmer'
 
 if (error.code === ERROR_CODES.MODEL_LOAD_FAILED) {
 }
@@ -475,7 +475,7 @@ if (failed.length > 0) {
 
 ```typescript
 import { describe, it, expect } from 'vitest'
-import { GlimmerError, ERROR_CODES } from '@maucwerk/glimmer'
+import { GlimmerError, ERROR_CODES } from '@maucworks/glimmer'
 
 describe('Error handling', () => {
   it('should throw GlimmerError with correct properties', () => {

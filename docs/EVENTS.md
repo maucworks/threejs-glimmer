@@ -21,7 +21,7 @@ All stateful Glimmer components extend `EventTarget` and emit lifecycle events. 
 ## Event Listening Pattern
 
 ```typescript
-import { Glimmer, StoryManager } from '@maucwerk/glimmer'
+import { Glimmer, StoryManager } from '@maucworks/glimmer'
 
 const glimmer = new Glimmer(container, {/* settings */})
 

@@ -22,7 +22,7 @@ A lightweight, interactive 3D model viewer for web applications with full TypeSc
 ## Installation
 
 ```bash
-npm install @maucwerk/glimmer
+npm install @maucworks/glimmer
 ```
 
 ## Basic Implementation
@@ -48,7 +48,7 @@ Create a container element in your HTML:
 ### 2. TypeScript/JavaScript Implementation
 
 ```typescript
-import { Glimmer } from '@maucwerk/glimmer'
+import { Glimmer } from '@maucworks/glimmer'
 
 // Get your container element
 const container = document.getElementById('model-viewer')!
@@ -73,7 +73,7 @@ That's it! Your website now has a fully interactive 3D viewer with complete Type
 ### Complete Type Safety
 
 ```typescript
-import { Glimmer, type GlimmerSettings, type ModelSettings } from '@maucwerk/glimmer'
+import { Glimmer, type GlimmerSettings, type ModelSettings } from '@maucworks/glimmer'
 
 // Fully typed configuration
 const config: GlimmerSettings = {
@@ -120,7 +120,7 @@ import type {
   SectionBoxManager,
   MoveGizmo,
   RotateGizmo,
-} from '@maucwerk/glimmer'
+} from '@maucworks/glimmer'
 ```
 
 ## Integration Examples
@@ -129,7 +129,7 @@ import type {
 
 ```tsx
 import React, { useEffect, useRef } from 'react'
-import { Glimmer } from '@maucwerk/glimmer'
+import { Glimmer } from '@maucworks/glimmer'
 
 interface ModelViewerProps {
   modelUrl: string
@@ -181,7 +181,7 @@ function ProductPage() {
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
-import { Glimmer } from '@maucwerk/glimmer'
+import { Glimmer } from '@maucworks/glimmer'
 
 interface Props {
   modelUrl: string
@@ -240,7 +240,7 @@ onUnmounted(() => {
     <div id="viewer" class="viewer"></div>
 
     <script type="module">
-      import { Glimmer } from '@maucwerk/glimmer'
+      import { Glimmer } from '@maucworks/glimmer'
 
       const container = document.getElementById('viewer')
 
@@ -314,7 +314,7 @@ Create guided 3D tours, architectural walkthroughs, and interactive presentation
 ### Quick Example
 
 ```typescript
-import { Glimmer, StoryManager } from '@maucwerk/glimmer'
+import { Glimmer, StoryManager } from '@maucworks/glimmer'
 
 // Initialize Glimmer
 const glimmer = new Glimmer(container, {
@@ -936,10 +936,10 @@ Ensure you have the correct import paths:
 
 ```typescript
 // ✅ Correct
-import { Glimmer } from '@maucwerk/glimmer'
+import { Glimmer } from '@maucworks/glimmer'
 
 // ❌ Incorrect
-import { Glimmer } from '@maucwerk/glimmer/dist/index.js'
+import { Glimmer } from '@maucworks/glimmer/dist/index.js'
 ```
 
 ### CORS Issues
@@ -961,7 +961,7 @@ Access-Control-Allow-Methods: GET
 ## Package Structure
 
 ```
-@maucwerk/glimmer@1.5.1
+@maucworks/glimmer@1.5.1
 ├── dist/
 │   ├── index.d.ts          # Main TypeScript declarations
 │   ├── vite/

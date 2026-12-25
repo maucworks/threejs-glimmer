@@ -201,7 +201,7 @@ const template = (count: number) => html`
 ```typescript
 // @portal/story-viewer-3d
 import { LitElement, html } from 'lit'
-import { StoryManager } from '@maucwerk/glimmer'
+import { StoryManager } from '@maucworks/glimmer'
 
 @customElement('portal-story-viewer-3d')
 export class PortalStoryViewer3D extends LitElement {
@@ -264,7 +264,7 @@ Following @portal conventions:
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "dependencies": {
-    "@maucwerk/glimmer": "^1.0.10",
+    "@maucworks/glimmer": "^1.0.10",
     "@portal/ui-components": "file:../ui-components",
     "lit": "^3.3.1"
   }
