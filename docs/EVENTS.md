@@ -780,4 +780,4 @@ If events are not firing as expected, check:
 3. Event name spelled correctly (case-sensitive)
 4. Browser console for errors
 
-Report issues at: https://github.com/sst/opencode
+Report issues at: https://github.com/maucworks/threejs-glimmer/issues

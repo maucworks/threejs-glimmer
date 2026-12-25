@@ -1,6 +1,7 @@
 # Glimmer 3D Viewer
 
 > **Live demo:** https://maucworks.github.io/threejs-glimmer/
+> **npm:** https://www.npmjs.com/package/@maucworks/glimmer
 
 A lightweight, interactive 3D model viewer for web applications with full TypeScript support. Drop it into any HTML element and display interactive 3D models with professional lighting and controls.
 
@@ -978,6 +979,7 @@ The package supports both ESM and CommonJS with complete TypeScript declarations
 
 ### v1.5.1 (Current)
 
+- ✅ **Moved to `@maucworks/glimmer`** - restored the `@maucworks` npm org scope (the `@maucwerk` package is deprecated)
 - ✅ Edge overlays no longer cast shadows (LineSegments2 fat lines produced striped artefacts, worst on thin animated geometry)
 
 ### v1.5.0
@@ -1094,7 +1096,7 @@ The package supports both ESM and CommonJS with complete TypeScript declarations
 
 ### v1.0.13
 
-- ✅ **Renamed to `@maucwerk/glimmer`** - new npm scope under the maucwerk org
+- ✅ **Renamed to `@maucwerk/glimmer`** - new npm scope under the maucwerk org (moved back to `@maucworks/glimmer` in v1.5.1)
 - ✅ Clipping-plane section box, outlines, gizmos (see v1.0.12)
 - ✅ GitHub-based release workflow (build, test, type-check, publish)
 
@@ -1124,8 +1126,6 @@ The package supports both ESM and CommonJS with complete TypeScript declarations
 - ✅ Comprehensive test suite (48 tests)
 - ✅ Improved build process and development workflow
 - ✅ Enhanced documentation and examples
-
-_Note: Public repository and examples will be available when the package is published to npm._
 
 ## License & Legal
 

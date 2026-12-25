@@ -571,4 +571,4 @@ If errors are not being caught properly:
 3. Check browser console for unhandled promise rejections
 4. Ensure GlimmerError is imported correctly
 
-Report issues at: https://github.com/sst/opencode
+Report issues at: https://github.com/maucworks/threejs-glimmer/issues

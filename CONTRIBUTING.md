@@ -32,8 +32,8 @@ Feature requests are welcome! Please:
 1. **Fork the repository**
 2. **Clone your fork:**
    ```bash
-   git clone https://github.com/your-username/glimmer.git
-   cd glimmer
+   git clone https://github.com/your-username/threejs-glimmer.git
+   cd threejs-glimmer
    ```
 
 3. **Install dependencies:**
