@@ -962,7 +962,7 @@ Access-Control-Allow-Methods: GET
 ## Package Structure
 
 ```
-@maucworks/glimmer@1.5.1
+@maucworks/glimmer@1.5.2
 ├── dist/
 │   ├── index.d.ts          # Main TypeScript declarations
 │   ├── vite/
@@ -977,7 +977,11 @@ The package supports both ESM and CommonJS with complete TypeScript declarations
 
 ## Version History
 
-### v1.5.1 (Current)
+### v1.5.2 (Current)
+
+- ✅ Maintenance release validating OIDC trusted publishing under `@maucworks/glimmer` (no code changes)
+
+### v1.5.1
 
 - ✅ **Moved to `@maucworks/glimmer`** - restored the `@maucworks` npm org scope (the `@maucwerk` package is deprecated)
 - ✅ Edge overlays no longer cast shadows (LineSegments2 fat lines produced striped artefacts, worst on thin animated geometry)
